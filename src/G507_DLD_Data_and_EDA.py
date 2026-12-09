@@ -295,6 +295,26 @@ wm["premium"] = wm[("median", 1)] / wm[("median", 0)] - 1
 print(f"Areas with 50+ sales both with and without a listed metro: {len(wm)}; "
       f"median within-area premium {wm['premium'].median():+.1%}" if len(wm) else "Too few mixed areas for a within-area test")
 
+# %% [markdown]
+# **Q3, like for like.** Off-plan homes sell higher per sqm and are less often listed near a metro station, so the overall
+# gap mixes two different groups. We repeat the Welch test separately for ready and off-plan homes (a Simpson's-paradox check).
+
+# %%
+rows = []
+for status, grp in recent.groupby("off_plan"):
+    a, b = np.log(grp.loc[grp.has_metro == 1, "ppsqm"]), np.log(grp.loc[grp.has_metro == 0, "ppsqm"])
+    t_s, p_s = stats.ttest_ind(a, b, equal_var=False)
+    w = grp.groupby(["area_name_en", "has_metro"])["ppsqm"].agg(["median", "size"]).unstack()
+    w = w[(w[("size", 0)] >= 50) & (w[("size", 1)] >= 50)]
+    rows.append({"Homes": "Off-plan" if status == 1 else "Ready", "Sales": len(grp), "Metro listed": grp["has_metro"].mean(),
+                 "Premium near metro": np.exp(a.mean() - b.mean()) - 1, "Welch t": t_s, "p": p_s,
+                 "Areas compared": len(w), "Median within-area premium": (w[("median", 1)] / w[("median", 0)] - 1).median()})
+metro_split = pd.DataFrame(rows).set_index("Homes")
+metro_split.to_csv(f"{OUT_DIR}/q3_metro_by_status.csv")
+metro_split.style.format({"Sales": "{:,}", "Metro listed": "{:.0%}", "Premium near metro": "{:+.1%}", "Welch t": "{:.1f}",
+                          "p": "{:.2g}", "Median within-area premium": "{:+.1%}"})
+
+# %%
 # One-way ANOVA: does price per sqm differ by number of bedrooms? (log scale)
 groups = [np.log(g["ppsqm"]) for _, g in recent[recent["rooms"].between(0, 4)].groupby("rooms")]
 F, pF = stats.f_oneway(*groups)
@@ -329,7 +349,10 @@ fig.tight_layout(); save(fig, "financing_mix"); plt.show()
 #   itself: once the G513 model compares homes in the same building or project, off-plan is about 3% **cheaper**.
 # * **Q3, metro:** homes near a listed metro station sold for **−2.2%** per sqm overall (p = 1.9e-71) and −7.8% within the
 #   32 areas that have both. Statistically significant, practically small, and the wrong sign for a "metro premium".
-#   A plausible reason (not tested here): within an area, the buildings closest to the line tend to be older and denser.
+#   Like for like, the sign flips: ready homes near a listed station sell **+20.3%** higher per sqm and off-plan homes **+2.0%**.
+#   The overall gap is a mix effect (Simpson's paradox): most ready homes have a listed station, and ready homes sell for
+#   less per sqm. Inside the same area the premium mostly disappears (off-plan +0.9%, ready −10.2%), so location, not
+#   the station itself, drives it; the G513 model, with the building held equal, finds about zero.
 # * **Rooms:** price per sqm differs across studio to 4-bed (ANOVA F = 924, p ≈ 0).
 # * **Financing:** off-plan rose from 49% of sales (2021) to 73–74% (2025–26). Purchase mortgages per 100 sales fell from
 #   22–29 before 2021 to about 16 in 2022–25, so the boom was cash- and payment-plan-funded. In 2026 it is back to 21:
