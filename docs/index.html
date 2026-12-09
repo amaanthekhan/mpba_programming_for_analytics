@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dubai Market-Value Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* VOICE: a lender's valuation desk: exact, calm, numbers first.
+   IDEA: a bank valuation slip for one Dubai home.
+   PICTURE: the live market-value scale (range, estimate, asking price) drawn large beside the inputs.
+   COLOUR and TYPE: the project's navy, ivory and amber; Space Grotesk for figures, Inter for text.
+   LAYOUT: navy title band; inputs left, valuation right; three lender panels below; method at the foot. */
+:root{color-scheme:light dark;--bg:light-dark(#F5F2EA,#0B1522);--card:light-dark(#FBF9F4,#132235);--ink:light-dark(#0E1A2B,#F2EEE4);--mut:light-dark(#4A5568,#B3BFCC);--line:light-dark(#E2DCCD,#2C3E55);--acc:light-dark(#9A5B12,#E3A548);--gold:#E3A548;--navy:#0E1A2B;--blue:light-dark(#3A6EA5,#7FA8D6);--good:light-dark(#2F6B4F,#7CC4A0);--bad:light-dark(#A23B2A,#F08A74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-num{font-family:'Space Grotesk',Arial,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#F2EEE4;padding-block:28px 30px}
+.top h1{font-size:clamp(28px,3.6vw,44px)}
+.top p{margin:10px 0 0;color:#B3BFCC;max-width:760px}
+.stamp{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px;font-size:14px;color:#E3A548}
+</style>
+<header class="band top"><div class="wrap">
+<h1>Dubai Property Market-Value &amp; Mortgage Engine</h1>
+<p>What a home is worth, how sure we are, who is likely to borrow, and what a price fall would do to the loan. Built on Dubai Land Department transactions.</p>
+<div class="stamp"><span id="stamp1">Loading the model…</span><span id="stamp2"></span></div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+form .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input,select{width:100%;font:16px Inter,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--bg);color:var(--ink);font:600 15px Inter,Arial,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#F2EEE4}
+.checks{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px}.checks label{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;font-size:15px}
+.checks input{width:20px;min-height:20px;height:20px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.presets button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:14px Inter,Arial,sans-serif;cursor:pointer}
+.presets button:hover{border-color:var(--acc)}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+.val .fig-num{font-size:clamp(40px,6vw,68px);font-weight:700;letter-spacing:-.01em}
+.val .sub{font-size:17px;color:var(--mut);margin-top:6px}
+.verdict{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px;border:2px solid currentColor}
+.scale{position:relative;height:96px;margin:30px 4px 6px}
+.track{position:absolute;left:0;right:0;top:40px;height:12px;border-radius:6px;background:var(--line)}
+.rng{position:absolute;top:40px;height:12px;border-radius:6px;background:var(--gold);opacity:.85}
+.mk{position:absolute;top:26px;width:3px;height:40px;margin-left:-1.5px;border-radius:2px}
+.mk span{position:absolute;white-space:nowrap;font-size:13px;font-weight:600;transform:translateX(-50%);left:50%}
+.mk.est{background:var(--ink)}.mk.est span{top:-22px}
+.mk.ask{background:var(--blue)}.mk.ask span{top:44px;color:var(--blue)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.area h3{font-size:22px;margin-bottom:4px}.area .grid{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.area .grid .kv:nth-last-child(2){border-bottom:0}@media(max-width:520px){.area .grid{grid-template-columns:1fr}}
+.facts div{border-top:1px solid var(--line);padding-top:10px}.facts b{display:block;font:700 20px 'Space Grotesk',Arial,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:1fr}}
+@media(max-width:520px){.facts{grid-template-columns:1fr 1fr}form .row{grid-template-columns:1fr}}
+</style>
+<main class="band"><div class="wrap main">
+<form class="card" id="f" autocomplete="off">
+<h2 style="font-size:22px">The property</h2>
+<div class="presets" style="margin-top:12px" id="presets"></div>
+<div class="hint" id="presetnote">Examples are real 2026 sales the model never saw.</div>
+<label for="area">Area (DLD name)</label><select id="area"></select>
+<label for="bld">Building <span class="mut" style="font-weight:400">(optional, improves accuracy)</span></label>
+<input id="bld" list="bldlist" placeholder="Start typing a building name"><datalist id="bldlist"></datalist>
+<div class="hint" id="bldnote"></div>
+<label>Type</label><div class="seg" id="type"><button type="button" data-v="0" aria-pressed="true">Apartment</button><button type="button" data-v="1" aria-pressed="false">Villa</button></div>
+<div class="row">
+<div><label for="size">Size</label><input id="size" type="number" min="15" max="30000" step="1" inputmode="decimal"></div>
+<div><label for="unit">Unit</label><select id="unit"><option value="sqm">sq m</option><option value="sqft">sq ft</option></select></div>
+</div>
+<div class="row">
+<div><label for="rooms">Bedrooms</label><select id="rooms"><option value="na">Not sure</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5+</option></select></div>
+<div><label>Status</label><div class="seg" id="status"><button type="button" data-v="0" aria-pressed="true">Ready</button><button type="button" data-v="1" aria-pressed="false">Off-plan</button></div></div>
+</div>
+<div class="checks"><label><input type="checkbox" id="parking" checked> Parking</label><label><input type="checkbox" id="metro"> Metro station listed nearby</label></div>
+<div class="row">
+<div><label for="price">Asking price (AED)</label><input id="price" type="number" min="0" step="1000" inputmode="numeric" placeholder="Optional"></div>
+<div><label for="month">Value as of</label><select id="month"></select></div>
+</div>
+</form>
+
+<div style="display:grid;gap:20px">
+<section class="card val" aria-live="polite">
+<div class="mut small" id="vlabel">Estimated market value</div>
+<div class="fig-num" id="est">–</div>
+<div class="sub" id="pps"></div>
+<div id="verdict"></div>
+<div class="scale" id="scale" aria-hidden="true"><div class="track"></div><div class="rng" id="rng"></div><div class="mk est" id="mkE"><span>Estimate</span></div><div class="mk ask" id="mkA"><span>Asking</span></div></div>
+<div class="ends"><span id="lo"></span><span id="mid" class="mut"></span><span id="hi"></span></div>
+<div class="facts">
+<div><span class="mut small">Comparables used</span><b id="src">–</b></div>
+<div><span class="mut small">Area segment</span><b id="seg">–</b></div>
+</div>
+</section>
+<div class="card area">
+<h3>The area</h3><div class="mut small" id="aname"></div>
+<div class="grid"><div class="kv"><span>Median price per sq m, 2025</span><b id="appsm">–</b></div>
+<div class="kv"><span>Price growth a year, 2021–25</span><b id="agr">–</b></div>
+<div class="kv"><span>Buyers using a mortgage</span><b id="amort">–</b></div>
+<div class="kv"><span>Clean sales since 2021</span><b id="asales">–</b></div></div>
+<p class="hint" id="segtxt"></p>
+</div>
+</div>
+</div></main>
+
+<style>
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.panels h3{font-size:22px;margin-bottom:4px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.kv:last-child{border-bottom:0}
+.kv b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.meter{height:12px;border-radius:6px;background:var(--line);margin:10px 0 4px;position:relative;overflow:hidden}.meter i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:6px}
+input[type=range]{padding:0;min-height:32px;accent-color:#9A5B12;background:none;border:0}
+.warn{color:var(--bad);font-size:14px;font-weight:600;margin-top:6px}
+.fall{position:relative;height:56px;margin:16px 0 4px}
+.fall .t{position:absolute;left:0;right:0;top:16px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--good),var(--gold) 55%,var(--bad))}
+.fall .m{position:absolute;top:8px;width:3px;height:28px;background:var(--ink);margin-left:-1.5px}
+.fall .tick{position:absolute;top:34px;font-size:12px;color:var(--mut);transform:translateX(-50%)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}th{font-weight:600;color:var(--mut);font-size:13px}td:first-child,th:first-child{text-align:left}
+@media(max-width:960px){.panels{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap panels">
+<div class="card">
+<h3>Mortgage lens</h3><div class="mut small">For a bank or broker deciding whom to target</div>
+<div class="kv"><span>Mortgage likelihood score</span><b id="score">–</b></div>
+<div class="meter"><i id="scorebar"></i></div>
+<p class="hint" id="scoretxt" style="margin-top:2px"></p>
+<div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div><label for="buyer">Buyer</label><select id="buyer"><option value="expat">Expat</option><option value="national">UAE national</option></select></div>
+<div><label for="home">Home</label><select id="home"><option value="first">First home</option><option value="second">Second or more</option></select></div>
+</div>
+<div class="kv" style="margin-top:8px"><span>Central Bank LTV cap</span><b id="cap">–</b></div>
+<div class="kv"><span>Max loan (cap × lower of price and value)</span><b id="maxloan">–</b></div>
+</div>
+<div class="card">
+<h3>Downturn test</h3><div class="mut small">How far prices can fall before the loan is underwater</div>
+<label for="ltv">Loan-to-value on the price: <span id="ltvv"></span></label><input id="ltv" type="range" min="0" max="85" step="1" value="80">
+<div class="warn" id="ltvwarn"></div>
+<div class="kv"><span>Loan</span><b id="loan">–</b></div>
+<div class="kv"><span>Loan as % of our market value</span><b id="eltv">–</b></div>
+<div class="fall" aria-hidden="true"><div class="t"></div><div class="m" id="fallm"></div><span class="tick" style="left:20%">−10%</span><span class="tick" style="left:50%">−25%</span><span class="tick" style="left:80%">−40%</span></div>
+<p class="hint" id="falltxt" style="margin-top:0"></p>
+<table><tr><th>Prices fall</th><th>Equity left</th><th>Segment loans underwater</th></tr><tbody id="stress"></tbody></table>
+</div>
+</div></section>
+
+<style>.foot{border-top:1px solid var(--line)}.foot .wrap{display:grid;grid-template-columns:2fr 1fr;gap:28px}.foot h3{font-size:20px;margin-bottom:8px}.foot p{margin:0 0 10px;max-width:72ch}@media(max-width:760px){.foot .wrap{grid-template-columns:1fr}}</style>
+<footer class="band foot"><div class="wrap">
+<div><h3>How good is the estimate?</h3>
+<p id="acc">On 2026 sales the model never saw, …</p>
+<p class="mut small">Multiple regression on log price: size, bedrooms, villa, off-plan, parking, metro, month, an area effect and the comparable-sales level of the building (else the area). Trained on 2021–2025 DLD sales; values are re-anchored to the latest month of registered sales. The range is wider when the building has no sales history. An estimate from public records, not a formal valuation or financial advice.</p></div>
+<div><h3>Team</h3><p class="mut small">Amaan · Alex · Sai Kumar<br>MBA Business Analytics, BITS Pilani Dubai Campus<br>Programming for Analytics and Predictive Analytics · Instructor: Dr Barsha Saha<br><a href="https://github.com/amaanthekhan/mpba_programming_for_analytics" style="color:var(--acc)">Code and notebooks on GitHub</a></p></div>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const aed = v => 'AED ' + Math.round(v).toLocaleString('en-US');
+const aedS = v => v >= 1e6 ? 'AED ' + (v / 1e6).toFixed(2) + 'm' : 'AED ' + Math.round(v / 1e3).toLocaleString('en-US') + 'k';
+const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+const SQFT = 0.09290304;
+const PRESETS = [
+  {label: 'Off-plan 1-bed, Wadi Al Safa 5', month: 'Feb 2026', area: 'Wadi Al Safa 5', bld: 'BLISS TOWER', villa: 0, size: 74.02, rooms: '1', off: 1, park: 1, metro: 0, price: 1107080, note: 'BLISS TOWER, sold 11 Feb 2026 for AED 1,107,080.'},
+  {label: 'Ready 2-bed, Dubai Marina', month: 'Nov 2026', area: 'Marsa Dubai', bld: 'Torch Tower', villa: 0, size: 116.91, rooms: '2', off: 0, park: 1, metro: 1, price: 1800000, note: 'Torch Tower, sold 20 Nov 2026 for AED 1,800,000.'},
+  {label: 'Ready 3-bed villa, Wadi Al Safa 7', month: 'Mar 2026', area: 'Wadi Al Safa 7', bld: '', villa: 1, size: 186.3, rooms: '3', off: 0, park: 0, metro: 0, price: 2950000, note: 'Villa, sold 17 Mar 2026 for AED 2,950,000.'}
+];
+let M, areaById = new Map(), bldByKey = new Map();
+
+function segVal(id) { return +document.querySelector('#' + id + ' [aria-pressed=true]').dataset.v; }
+function setSeg(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v))); }
+
+// Core model: the same arithmetic as the notebook's design() and mlr.predict(), plus the re-anchoring offset
+function predictRaw(f) {
+  const a = areaById.get(f.area), b = f.bld ? bldByKey.get(f.bld) : null;
+  const useB = b && b.area === f.area;
+  const level = useB ? b.level : (a ? a.level : M.fallback_level);
+  const x = {log_size: Math.log(f.size), rooms_f: f.rooms_f, rooms_missing: f.rooms_missing, is_villa: f.villa, off_plan: f.off_plan,
+             has_metro: f.metro, has_parking: f.parking, t: f.t, loc_level: level};
+  let y = M.mlr.intercept;
+  for (const k in x) y += (M.mlr.coef[k] || 0) * x[k];
+  y += M.mlr.coef['area_' + f.area] || 0;
+  y += f.offset;
+  const source = useB ? 'Same building' : 'Same area only';
+  const q = M.range[source] || M.range.fallback;
+  return {y, level, source, b: useB ? b : null, lo: Math.exp(y + q[0]), hi: Math.exp(y + q[1]), est: Math.exp(y), x};
+}
+function mortgageScore(x, logPrice) {
+  const mm = M.mortgage_model, v = {...x, y: logPrice};
+  let z = mm.intercept;
+  mm.features.forEach((k, i) => { z += mm.coef[i] * (v[k] - mm.mean[i]) / mm.scale[i]; });
+  const p = 1 / (1 + Math.exp(-z));
+  let d = 0; while (d < 9 && p >= mm.decile_edges[d + 1]) d++;
+  return {p, decile: d, rate: mm.decile_rate[d]};
+}
+function capFor(buyer, home, price, off) {
+  if (off) return 0.5;
+  const big = price > 5e6;
+  if (buyer === 'national') return home === 'first' ? (big ? 0.75 : 0.85) : 0.65;
+  return home === 'first' ? (big ? 0.70 : 0.80) : 0.60;
+}
+
+function read() {
+  const size = +$('size').value * ($('unit').value === 'sqft' ? SQFT : 1);
+  const villa = segVal('type'), r = $('rooms').value, mo = M.months[+$('month').value];
+  return {t: mo.t, offset: mo.offset, mlabel: mo.label, area: +$('area').value, bld: $('bld').value.trim().toUpperCase(), size, villa, off_plan: segVal('status'),
+          rooms_f: r === 'na' ? (villa ? 4 : 2) : +r, rooms_missing: r === 'na' ? 1 : 0,
+          metro: $('metro').checked ? 1 : 0, parking: $('parking').checked ? 1 : 0, price: +$('price').value || 0};
+}
+
+function render() {
+  if (!M) return;
+  const f = read();
+  if (!(f.size >= 15)) { $('est').textContent = '–'; $('pps').textContent = 'Enter a size of at least 15 sq m.'; return; }
+  const r = predictRaw(f), a = areaById.get(f.area);
+  $('vlabel').textContent = 'Estimated market value, ' + f.mlabel + ' market level';
+  $('est').textContent = aed(r.est);
+  $('pps').textContent = aed(r.est / f.size) + ' per sq m · ' + aed(r.est / f.size * SQFT) + ' per sq ft';
+  $('src').textContent = r.source;
+  $('bldnote').textContent = r.b ? 'Using ' + r.b.n.toLocaleString('en-US') + ' sales in ' + r.b.name + ' (2021–25).' :
+    (f.bld ? 'No 2021–25 sales history for that building in this area, so the area level is used and the range is wider.' : 'No building given: the area level is used.');
+  // verdict
+  const v = $('verdict');
+  if (f.price > 0) {
+    const gap = f.price / r.est - 1;
+    const [t, c] = f.price > r.hi ? ['Above market range', 'var(--bad)'] : f.price < r.lo ? ['Below market range', 'var(--good)'] : ['Within market range', 'var(--acc)'];
+    v.innerHTML = ''; const s = document.createElement('span'); s.className = 'verdict'; s.style.color = c;
+    s.textContent = t + ' · asking ' + (gap >= 0 ? '+' : '−') + Math.abs(gap * 100).toFixed(0) + '% vs estimate'; v.appendChild(s);
+  } else v.textContent = '';
+  // scale
+  const lo = Math.min(r.lo, f.price || r.lo) * 0.92, hi = Math.max(r.hi, f.price || r.hi) * 1.06, pos = x => ((x - lo) / (hi - lo) * 100) + '%';
+  $('rng').style.left = pos(r.lo); $('rng').style.width = ((r.hi - r.lo) / (hi - lo) * 100) + '%';
+  $('mkE').style.left = pos(r.est); $('mkA').style.display = f.price > 0 ? '' : 'none'; if (f.price > 0) $('mkA').style.left = pos(f.price);
+  $('lo').textContent = aedS(r.lo); $('hi').textContent = aedS(r.hi); $('mid').textContent = '80% range: ' + pct(M.meta.coverage) + ' of 2026 sales fell inside ranges like this';
+  // area
+  const seg = a ? a.segment : 'Other areas';
+  $('seg').textContent = seg;
+  $('aname').textContent = a ? a.name : '';
+  $('appsm').textContent = a && a.ppsqm_last ? aed(a.ppsqm_last) : 'n/a';
+  $('agr').textContent = a && a.growth != null ? (a.growth >= 0 ? '+' : '') + pct(a.growth, 1) : 'n/a';
+  $('amort').textContent = a ? pct(a.mortgage_share) : 'n/a';
+  $('asales').textContent = a ? a.sales.toLocaleString('en-US') : 'n/a';
+  const sp = M.segments[seg];
+  $('segtxt').textContent = sp ? seg + ': ' + sp.areas + ' areas, ' + sp.sales.toLocaleString('en-US') + ' sales, ' + pct(sp.offplan) + ' off-plan, ' + pct(sp.mortgage) + ' of buyers with a mortgage.' :
+    'This area is outside the 57 busiest areas we segmented.';
+  // mortgage lens
+  const basisPrice = f.price > 0 ? f.price : r.est;
+  const ms = mortgageScore(r.x, Math.log(basisPrice));
+  $('score').textContent = 'Band ' + (ms.decile + 1) + ' of 10';
+  $('scorebar').style.width = ((ms.decile + 1) * 10) + '%';
+  $('scoretxt').textContent = 'Band 10 = most likely. Among 2026 buyers in this band, ' + pct(ms.rate, ms.rate < 0.1 ? 1 : 0) + ' used a mortgage (average ' + pct(M.mortgage_model.base_rate, 1) + ').' + (f.off_plan ? ' Off-plan buyers mostly pay through developer payment plans.' : '');
+  const cap = capFor($('buyer').value, $('home').value, basisPrice, f.off_plan);
+  $('cap').textContent = pct(cap);
+  $('maxloan').textContent = aed(cap * Math.min(basisPrice, r.est));
+  // downturn
+  const ltv = +$('ltv').value / 100; $('ltvv').textContent = pct(ltv);
+  const loan = ltv * basisPrice, eltv = loan / r.est, fstar = 1 - eltv, maxL = cap * Math.min(basisPrice, r.est);
+  $('ltvwarn').textContent = ltv > cap + 1e-9 ? 'Above the ' + pct(cap) + ' cap for this buyer.' :
+    loan > maxL + 1 ? 'Lending on the price, not the value: a bank using our value would cap the loan at ' + aed(maxL) + '.' : '';
+  $('loan').textContent = aed(loan); $('eltv').textContent = pct(eltv);
+  $('fallm').style.left = Math.max(0, Math.min(100, fstar / 0.5 * 100)) + '%';
+  $('falltxt').textContent = fstar <= 0 ? 'The loan is already larger than our market value.' :
+    'Underwater if prices fall more than ' + pct(fstar) + ' from today.';
+  const se = M.stress_segment[seg] || M.stress_all, tb = $('stress'); tb.innerHTML = '';
+  [[0.10, 'under_10'], [0.25, 'under_25'], [0.40, 'under_40']].forEach(([s, k]) => {
+    const eq = r.est * (1 - s) - loan, tr = document.createElement('tr');
+    [ '−' + pct(s), (eq < 0 ? '−' : '') + aedS(Math.abs(eq)), pct(se[k]) ].forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 1 && eq < 0) td.style.color = 'var(--bad)'; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+function fillBuildings() {
+  const id = +$('area').value, dl = $('bldlist'); dl.innerHTML = '';
+  M.buildings.filter(b => b.area === id).sort((a, b) => b.n - a.n).forEach(b => { const o = document.createElement('option'); o.value = b.name; dl.appendChild(o); });
+  const a = areaById.get(id); if (a) $('metro').checked = a.metro;
+}
+function loadPreset(p) {
+  const a = M.areas.find(x => x.name === p.area); if (!a) return;
+  $('area').value = a.id; fillBuildings();
+  $('bld').value = p.bld; setSeg('type', p.villa); setSeg('status', p.off); $('unit').value = 'sqm'; $('size').value = p.size;
+  $('rooms').value = p.rooms; $('month').value = Math.max(0, M.months.findIndex(m => m.label === p.month)); $('parking').checked = !!p.park; $('metro').checked = !!p.metro; $('price').value = p.price;
+  $('presetnote').textContent = 'Example: ' + p.note + ' Valued in its own month; the model never saw this sale.';
+  syncLtv(); render();
+}
+function syncLtv() {
+  const f = read(), cap = capFor($('buyer').value, $('home').value, f.price || 1, f.off_plan);
+  $('ltv').value = Math.round(cap * 100);
+}
+
+function init() {
+  M.areas.forEach(a => areaById.set(a.id, a)); M.buildings.forEach(b => bldByKey.set(b.key, b));
+  M.months.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m.label + (i === M.months.length - 1 ? ' (today)' : ''); $('month').appendChild(o); });
+  const sel = $('area');
+  M.areas.forEach(a => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.name; sel.appendChild(o); });
+  $('stamp1').textContent = 'DLD transactions to ' + new Date(M.meta.data_to + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
+  $('stamp2').textContent = 'Trained on ' + M.meta.n_train.toLocaleString('en-US') + ' sales, tested on ' + M.meta.n_test.toLocaleString('en-US') + ' in ' + M.meta.test_year;
+  $('acc').textContent = 'On ' + M.meta.n_test.toLocaleString('en-US') + ' sales in ' + M.meta.test_year + ' that the model never saw, ' + pct(M.meta.within10) +
+    ' were valued within ±10% of the price (median error ' + pct(M.meta.median_ape, 1) + '), and ' + pct(M.meta.coverage) + ' fell inside their 80% range. Apartments: ' + pct(M.meta.by_type.Apartment.within10) + ' within ±10%. Villas are harder (' + pct(M.meta.by_type.Villa.within10) +
+    ') because DLD rarely records a building for a villa, so only the area level is available. DLD records no floor, view or condition, so no estimate from this data can be exact.';
+  PRESETS.forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.label; b.addEventListener('click', () => loadPreset(p)); $('presets').appendChild(b); });
+  sel.addEventListener('change', () => { $('bld').value = ''; fillBuildings(); render(); });
+  ['bld', 'size', 'unit', 'rooms', 'parking', 'metro', 'price', 'ltv', 'month'].forEach(id => $(id).addEventListener('input', render));
+  ['buyer', 'home'].forEach(id => $(id).addEventListener('change', () => { syncLtv(); render(); }));
+  ['type', 'status'].forEach(id => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSeg(id, +b.dataset.v); if (id === 'status') syncLtv(); render(); }));
+  $('unit').addEventListener('change', () => { const s = +$('size').value; if (s) $('size').value = ($('unit').value === 'sqft' ? s / SQFT : s * SQFT).toFixed(0); render(); });
+  $('f').addEventListener('submit', e => e.preventDefault());
+  loadPreset(PRESETS[0]);
+  window.__selftest = () => M.checks.map(c => {
+    const mo = M.months.find(m => m.t === c.t);
+    const r = predictRaw({t: c.t, offset: mo.offset, area: c.area, bld: c.bld, size: c.size, villa: c.villa, off_plan: c.off_plan, rooms_f: c.rooms_f, rooms_missing: c.rooms_missing, metro: c.metro, parking: c.parking});
+    const s = mortgageScore(r.x, Math.log(c.price));
+    return {value: r.est, expect: c.expect_value, src: r.source, expect_src: c.expect_source, score: s.p, expect_score: c.expect_score};
+  });
+}
+
+fetch('model.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(m => { M = m; init(); })
+  .catch(() => { $('stamp1').textContent = 'The model file could not be loaded. Reload the page to try again.'; });
+}
+</script>
+</body>
+</html>

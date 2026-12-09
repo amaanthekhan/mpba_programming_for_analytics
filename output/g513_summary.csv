@@ -1,0 +1,8 @@
+,Result
+Market value,15.1% mean / 10.7% median absolute % error on 2026 (re-anchored monthly)
+Market value,47% of 2026 sales estimated within ±10%
+Market value range,82% of 2026 sales inside the 80% range
+Above-market flag,ROC-AUC 0.56 (logistic) for predicting the above-market flag
+Mortgage vs cash,"ROC-AUC 0.94 (logistic), 0.94 (tree), 0.94 (Naive Bayes) for mortgage vs cash"
+Segments,5 area segments (silhouette 0.32)
+Stress test,33.3% of matched mortgaged purchases underwater at −25% from today; 65.2% at −40%
