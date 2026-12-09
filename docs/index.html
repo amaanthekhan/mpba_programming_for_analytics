@@ -5,216 +5,451 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dubai Market-Value Engine</title>
 <meta name="description" content="Market value, mortgage likelihood and downturn exposure for Dubai homes, from Dubai Land Department transactions.">
+<meta name="theme-color" content="#0D1726">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D1726'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='%23DFA84F' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:opsz,wght@14..32,400..700&display=swap">
 <style>
-/* Design tokens: the project's navy, ivory, paper, amber and muted blue; Space Grotesk for headings and figures, Inter for text */
+/* ---------- Design tokens ---------- */
 :root{
-  --navy:#0E1A2B;--ivory:#F5F2EA;--paper:#FBF9F4;--amber:#E3A548;--blue:#3A6EA5;
-  --bg:var(--ivory);--card:var(--paper);--ink:#0E1A2B;--ink2:#3D4757;--mut:#5E6878;--line:#E4DED1;--line2:#EEE9DE;
-  --acc:#9A5B12;--good:#2F6B4F;--bad:#A23B2A;--goodbg:#E4EFE8;--badbg:#F6E3DE;--accbg:#F6E7CC;--bluebg:#DCE7F3;
-  --shadow:0 1px 2px rgba(14,26,43,.04),0 6px 24px -8px rgba(14,26,43,.10);
-  --shadow2:0 1px 2px rgba(14,26,43,.06),0 18px 40px -16px rgba(14,26,43,.22);
-  --r:18px;--ease:cubic-bezier(.2,.7,.2,1);--sel:#0E1A2B;
-  --fh:'Space Grotesk',ui-sans-serif,system-ui,Arial,sans-serif;--fb:'Inter',ui-sans-serif,system-ui,Arial,sans-serif;
-  color-scheme:light;
+  --bg:#0D1726;--s1:#142236;--s2:#1A2A40;--s3:#22344D;--s4:#2A3E5B;
+  --hair:rgba(165,177,193,.14);--hair2:rgba(165,177,193,.08);
+  --tx:#FFFFFF;--tx2:#D9E0E8;--mut:#A5B1C1;--mut2:#7E8B9D;
+  --ivory:#F5F2EA;--i-tx:#0D1726;--i-tx2:#334052;--i-mut:#69737F;--i-hair:#E1DACB;--i-track:#E7E0D1;
+  --amber:#DFA84F;--amber-t:rgba(223,168,79,.12);--blue:#477FAF;--blue-l:#8FB5D8;--blue-d:#2E5880;
+  --good:#63B58D;--bad:#E07A62;--good-i:#2C7352;--bad-i:#AE4330;--amber-i:#8C5A12;
+  --r1:22px;--r2:14px;--r3:10px;
+  --ease:cubic-bezier(.22,.8,.24,1);--t:280ms;
+  --fh:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --fb:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0A1320;--card:#101C2D;--ink:#EEF1F5;--ink2:#C3CCD7;--mut:#93A1B2;--line:#22334A;--line2:#1A2A3F;
-  --acc:#E3A548;--good:#7CC4A0;--bad:#F08A74;--goodbg:#15302A;--badbg:#3A1E1A;--accbg:#3A2B12;--bluebg:#16283F;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 24px -8px rgba(0,0,0,.5);--shadow2:0 18px 40px -16px rgba(0,0,0,.6);--sel:#3A6EA5;color-scheme:dark}
-  .hero{box-shadow:inset 0 0 0 1px var(--line),var(--shadow2)}}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--fb);-webkit-font-smoothing:antialiased;overflow-x:clip}
-h1,h2,h3,h4{font-family:var(--fh);margin:0;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx2);font:15px/1.6 var(--fb);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:560px;z-index:-1;pointer-events:none;background:radial-gradient(70% 100% at 50% 0%,rgba(71,127,175,.09),transparent 72%)}
+h1,h2,h3{font-family:var(--fh);color:var(--tx);margin:0;font-weight:600;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
 p{margin:0}
 button,input,select{font:inherit;color:inherit}
 a{color:inherit}
-.num{font-family:var(--fh);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.mut{color:var(--mut)}.sm{font-size:13px}
-.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.fig{font-family:var(--fb);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:var(--tx);line-height:1.1}
+.ccy{font-size:.56em;font-weight:500;letter-spacing:.01em;opacity:.55;margin-right:.08em}
+.lab{font-size:13px;font-weight:500;color:var(--mut);letter-spacing:.005em}
+.desc{font-size:15px;color:var(--tx2);line-height:1.6}
+.note{font-size:13px;color:var(--mut);line-height:1.55}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:8px}
+::selection{background:rgba(223,168,79,.35)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ---------- App bar ---------- */
+.bar{position:sticky;top:0;z-index:30;background:rgba(13,23,38,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--hair2)}
+.bar-in{max-width:1440px;margin:0 auto;min-height:64px;padding:10px 28px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--s2);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--hair)}
+.logo i{width:11px;height:11px;background:var(--amber);transform:rotate(45deg);border-radius:2px}
+.brand b{display:block;font:600 15px/1.2 var(--fh);color:var(--tx);letter-spacing:-.01em}
+.brand small{display:block;font-size:12px;color:var(--mut2)}
+.tabs{justify-self:center;position:relative;display:flex;gap:2px;padding:4px;background:var(--s1);border:1px solid var(--hair2);border-radius:12px}
+.tab{position:relative;z-index:1;border:0;background:none;padding:8px 16px;border-radius:9px;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;white-space:nowrap;transition:color var(--t) var(--ease),transform .12s}
+.tab:hover{color:var(--tx2)}.tab:active{transform:scale(.98)}
+.tab[aria-selected=true]{color:var(--tx)}
+.tab .s{display:none}
+.ind{position:absolute;z-index:0;top:4px;bottom:4px;left:0;width:0;border-radius:9px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--hair),0 1px 3px rgba(0,0,0,.3);transition:transform var(--t) var(--ease),width var(--t) var(--ease)}
+.ind::after{content:"";position:absolute;left:50%;bottom:-1px;width:16px;height:2px;margin-left:-8px;border-radius:2px;background:var(--amber)}
+.meta{display:flex;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--hair2);border-radius:999px;background:var(--s1);font-size:12.5px;color:var(--mut);white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(99,181,141,.16)}
+.icon-btn{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--hair2);background:var(--s1);color:var(--mut);transition:color .2s,background .2s,transform .12s}
+.icon-btn:hover{color:var(--tx);background:var(--s2)}.icon-btn:active{transform:scale(.96)}
+@media(max-width:1360px){.meta .chip{display:none}}
+@media(max-width:1120px){.bar-in{grid-template-columns:1fr auto;gap:10px 16px;padding:10px 20px}.tabs{grid-column:1/-1;grid-row:2;justify-self:stretch;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:1 0 auto}}
+@media(max-width:600px){.bar-in{padding:10px 14px}.tab{padding:8px 8px;font-size:13px}.tab .l{display:none}.tab .s{display:inline}.brand small{display:none}}
+
+/* ---------- Shell ---------- */
+.wrap{max-width:1320px;margin:0 auto;padding:44px 32px 96px}
+.panel{display:none}
+.panel.on{display:block;animation:panelIn 320ms var(--ease) both}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}}
+.rise{animation:riseIn 340ms var(--ease) both}
+.panel.on .rise:nth-child(2){animation-delay:40ms}.panel.on .rise:nth-child(3){animation-delay:80ms}.panel.on .rise:nth-child(4){animation-delay:120ms}.panel.on .rise:nth-child(5){animation-delay:160ms}
+@keyframes riseIn{from{opacity:0;transform:translateY(10px)}}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin-bottom:36px}
+.ph h1{font-size:clamp(28px,3vw,38px);letter-spacing:-.028em}
+.ph p{margin-top:10px;max-width:640px;font-size:16px;color:var(--mut)}
+.card{background:var(--s1);border:1px solid var(--hair2);border-radius:var(--r1);padding:28px}
+.ivory{background:var(--ivory);color:var(--i-tx2);border-radius:var(--r1);padding:32px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 30px 60px -30px rgba(0,0,0,.6)}
+.ivory .lab{color:var(--i-mut)}.ivory .fig{color:var(--i-tx)}.ivory .note{color:var(--i-mut)}
+.h3{font:600 17px/1.3 var(--fh);color:var(--tx);letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--amber-t);color:var(--amber);font-size:13px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--hair);border-radius:10px;background:var(--s2);color:var(--tx);font-size:13.5px;font-weight:500;cursor:pointer;transition:background .2s,border-color .2s,transform .12s}
+.btn:hover{background:var(--s3);border-color:rgba(223,168,79,.4)}.btn:active{transform:scale(.97)}
+.err{display:none;margin-bottom:24px;padding:14px 18px;border-radius:12px;background:rgba(224,122,98,.12);color:var(--bad);font-weight:600}
+.err.on{display:block}
+/* Property summary on mortgage and stress tabs */
+.ctx{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 12px 12px 20px;margin-bottom:28px;border:1px solid var(--hair2);border-radius:var(--r2);background:var(--s1);font-size:14px}
+.ctx .what{font-weight:600;color:var(--tx)}
+.ctx .sep{width:1px;height:16px;background:var(--hair)}
+.ctx .mut{color:var(--mut)}
+.ctx .cv{font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}
+.ctx .btn{margin-left:auto}
+@media(max-width:640px){.ctx{padding:14px 16px;gap:4px 10px}.ctx .sep{display:none}.ctx .what{flex-basis:100%}.ctx .btn{margin:10px 0 0;flex-basis:100%;justify-content:center}}
+/* Skeletons */
+.is-loading .sk{color:transparent!important;border-radius:8px;background:linear-gradient(90deg,var(--s2) 25%,var(--s3) 37%,var(--s2) 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite}
+.is-loading .ivory .sk{background:linear-gradient(90deg,#ECE6D9 25%,#E2DACA 37%,#ECE6D9 63%);background-size:400% 100%}
+.is-loading .sk *{visibility:hidden}
+.is-loading .mk,.is-loading .ends{opacity:0}
+@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+/* ---------- Form controls ---------- */
+.in{width:100%;height:44px;padding:0 14px;border:1px solid transparent;border-radius:var(--r3);background:var(--s2);color:var(--tx);font-size:15px;transition:border-color .2s,box-shadow .2s,background .2s}
+.in::placeholder{color:var(--mut2)}
+.in:hover{background:#1E3049}
+.in:focus{outline:none;border-color:rgba(223,168,79,.65);box-shadow:0 0 0 3px rgba(223,168,79,.15)}
+select.in{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23A5B1C1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+select.in option{background:#142236;color:#fff}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.affix{position:relative}.affix .in{padding-left:52px}
+.affix span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:12.5px;font-weight:600;color:var(--mut);letter-spacing:.02em}
+.joined{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:2px}
+.joined select.in{padding:0 28px 0 12px;background-position:right 10px center}
+.joined .in:first-child{border-radius:var(--r3) 4px 4px var(--r3)}.joined .in:last-child{border-radius:4px var(--r3) var(--r3) 4px}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:var(--r3);background:var(--s2)}
+.seg button{position:relative;z-index:1;height:38px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;white-space:nowrap;transition:color .2s,transform .12s}
+.form .seg button{font-size:13.5px}
+.seg button:hover{color:var(--tx2)}.seg button:active{transform:scale(.97)}
+.seg button[aria-pressed=true]{color:var(--tx)}
+.seg .knob{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;border-radius:8px;background:var(--s4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.25);transition:transform var(--t) var(--ease),width var(--t) var(--ease)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14.5px;color:var(--tx2);cursor:pointer;user-select:none}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{flex:none;width:38px;height:22px;border-radius:999px;background:var(--s3);position:relative;transition:background var(--t) var(--ease)}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform var(--t) var(--ease)}
+.sw input:checked+i{background:var(--amber)}.sw input:checked+i::after{transform:translateX(16px)}
+.sw input:focus-visible+i{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ---------- Valuation ---------- */
+.vgrid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:32px;align-items:start}
+.form{padding:6px 24px 10px}
+.grp{padding:22px 0;border-top:1px solid var(--hair2)}
+.grp:first-child{border-top:0}
+.grp-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.grp-h h2{font-size:15px;letter-spacing:-.005em}
+.grp-h span{font-size:12.5px;color:var(--mut2)}
+@media(max-width:640px){.grp-h{flex-direction:column;gap:2px}}
+.grp>.fld+.fld,.grp>.row2+.fld,.grp>.fld+.row2,.grp>.row2+.row2{margin-top:14px}
+.fld>label,.fld>.lb{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-bottom:7px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row2.wide{grid-template-columns:1.45fr 1fr}
+.hint{font-size:12.5px;color:var(--mut2);margin-top:7px;min-height:18px;line-height:1.45}
+.presets{display:grid;gap:8px}
+.preset{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid transparent;border-radius:12px;background:var(--s2);text-align:left;cursor:pointer;transition:background .2s,border-color .2s,transform .12s}
+.preset:hover{background:#1E3049}.preset:active{transform:scale(.99)}
+.preset .ic{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--mut2);transition:all var(--t) var(--ease)}
+.preset b{font-size:14px;font-weight:500;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preset span{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.preset[aria-pressed=true]{border-color:rgba(223,168,79,.5);background:rgba(223,168,79,.07)}
+.preset[aria-pressed=true] .ic{border-color:var(--amber);background:var(--amber);box-shadow:0 0 0 3px rgba(223,168,79,.18)}
+#presetnote{margin-top:10px}
+.adv{padding:6px 0 8px}
+.adv summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary h2{font-size:15px}
+.adv summary .advs{margin-left:auto;font-size:13px;color:var(--mut)}
+.adv summary svg{color:var(--mut);transition:transform var(--t) var(--ease)}
+.adv[open] summary svg{transform:rotate(180deg)}
+.adv[open] .adv-b{animation:advIn 280ms var(--ease)}
+@keyframes advIn{from{opacity:0;transform:translateY(-4px)}}
+.adv-b .sw+.sw{border-top:1px solid var(--hair2)}
+/* Valuation result */
+.val{padding:34px 36px 30px}
+.val-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hero-fig{font-size:clamp(46px,5.4vw,76px);letter-spacing:-.045em;line-height:1;margin:16px 0 12px;font-weight:600}
+.hero-fig .ccy{font-size:.3em;vertical-align:1.7em;letter-spacing:.04em;opacity:.5;margin-right:.3em;font-weight:600}
+.val .pps{font-size:15px;color:var(--i-tx2);font-variant-numeric:tabular-nums}
+.vd{display:inline-flex;align-items:center;gap:9px;margin-top:18px;padding:8px 14px 8px 12px;border-radius:18px;line-height:1.4;font-size:14px;font-weight:600}
+.vd i{flex:none;width:8px;height:8px;border-radius:50%}
+.vd.within{background:rgba(223,168,79,.18);color:var(--amber-i)}.vd.within i{background:var(--amber)}
+.vd.above{background:rgba(174,67,48,.1);color:var(--bad-i)}.vd.above i{background:var(--bad-i)}
+.vd.below{background:rgba(44,115,82,.1);color:var(--good-i)}.vd.below i{background:var(--good-i)}
+.scale{position:relative;height:122px;margin:28px 4px 0;cursor:crosshair;touch-action:pan-y}
+.st{position:absolute;left:0;right:0;top:40px;height:8px;border-radius:999px;background:var(--i-track)}
+.sb{position:absolute;top:40px;height:8px;border-radius:999px;background:var(--amber);transition:left var(--t) var(--ease),width var(--t) var(--ease)}
+.mk{position:absolute;width:2px;margin-left:-1px;border-radius:2px;transition:left var(--t) var(--ease),opacity .2s}
+.mk.e{top:28px;height:32px;background:var(--i-tx)}
+.mk.a{top:28px;height:70px;background:var(--blue)}
+.mk span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;transition:opacity .2s}
+.mk span em{font-style:normal;font-weight:500;opacity:.8;margin-left:5px}
+.mk.e span{top:-28px;padding:4px 9px;border-radius:7px;background:var(--i-tx);color:var(--ivory)}
+.mk.a span{top:74px;color:#2D6697}
+.mk.L span,.ends.L{transform:translateX(-4px)}.mk.R span,.ends.R{transform:translateX(calc(-100% + 4px))}
+.ends{position:absolute;top:56px;z-index:1;padding:0 6px;background:var(--ivory);font-size:12.5px;font-weight:500;color:var(--i-mut);transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;transition:left var(--t) var(--ease)}
+.xh{position:absolute;top:22px;height:44px;width:1px;background:rgba(13,23,38,.45);pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
+.xh span{position:absolute;bottom:calc(100% + 6px);left:0;transform:translateX(-50%);white-space:nowrap;padding:6px 10px;border-radius:8px;background:var(--i-tx);color:var(--ivory);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:0 8px 20px rgba(13,23,38,.25)}
+.scale.hov .xh{opacity:1}.scale.hov .mk.e span{opacity:0}
+.leg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:12.5px;color:var(--i-mut);margin-top:4px}
+.leg i{display:inline-block;width:14px;height:6px;border-radius:3px;vertical-align:middle;margin-right:7px}
+.leg .r{margin-left:auto}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:26px;border-top:1px solid var(--i-hair)}
+.metrics>div{padding:20px 20px 2px;border-left:1px solid var(--i-hair)}
+.metrics>div:first-child{padding-left:0;border-left:0}
+.metrics .v{font-size:22px;margin-top:6px;letter-spacing:-.02em;line-height:1.2}
+.metrics .s{font-size:13px;color:var(--i-mut);margin-top:5px;line-height:1.45}
+.v.up{color:var(--bad-i)!important}.v.down{color:var(--good-i)!important}
+.val .foot{display:flex;gap:8px;align-items:flex-start;margin-top:22px;padding-top:16px;border-top:1px solid var(--i-hair);font-size:13px;color:var(--i-mut)}
+.area{margin-top:44px}
+.area-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.area-h h2{font-size:26px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:22px;padding-top:22px;border-top:1px solid var(--hair2)}
+.stats>div{padding:0 22px;border-left:1px solid var(--hair2)}
+.stats>div:first-child{padding-left:0;border-left:0}
+.stats .fig{display:block;font-size:26px;margin-top:8px}
+.segtxt{margin-top:20px;font-size:14px;color:var(--mut)}
+@media(max-width:1180px){.vgrid{grid-template-columns:340px minmax(0,1fr);gap:24px}}
+@media(max-width:1000px){.vgrid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;row-gap:22px}.stats>div:nth-child(3){padding-left:0;border-left:0}}
+@media(max-width:640px){.wrap{padding:28px 16px 64px}.ph{margin-bottom:26px}.ph p{font-size:15px}.card{padding:22px}.ivory,.val{padding:24px 20px}.form{padding:4px 18px 8px}.metrics{grid-template-columns:1fr}.metrics>div{padding:16px 0 4px;border-left:0}.metrics>div+div{border-top:1px solid var(--i-hair)}.leg .r{margin-left:0}.stats .fig{font-size:22px}.stats>div{padding:0 14px}}
+
+/* ---------- Mortgage ---------- */
+.mgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.score-top{display:flex;align-items:baseline;gap:12px;margin-top:12px}
+.score-top .fig{font-size:clamp(46px,4.6vw,64px);letter-spacing:-.045em;line-height:1}
+.score-top .of{font-size:20px;font-weight:500;color:var(--mut)}
+.meter{margin:24px 0 18px}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:center;height:20px}
+.cells i{height:10px;border-radius:3px;background:var(--s3);transition:background var(--t) var(--ease),height var(--t) var(--ease),box-shadow var(--t)}
+.cells i.f{background:rgba(71,127,175,.55)}
+.cells i.cur{height:18px;background:var(--amber);box-shadow:0 0 0 3px rgba(223,168,79,.16)}
+.meter-l{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;color:var(--mut2)}
+.divider{height:1px;background:var(--hair2);margin:26px 0}
+.bars{position:relative;display:grid;grid-template-columns:repeat(10,1fr);gap:10px;align-items:end;height:180px;margin-top:44px;border-bottom:1px solid var(--hair)}
+.bars>div{position:relative;height:100%;display:flex;align-items:flex-end}
+.bars b{display:block;width:100%;border-radius:5px 5px 1px 1px;background:rgba(71,127,175,.7);transition:height var(--t) var(--ease),background var(--t)}
+.bars>div.cur b{background:var(--amber)}
+.bars span{position:absolute;left:50%;transform:translateX(-50%);font-size:12px;font-weight:500;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;transition:color var(--t)}
+.bars>div.cur span{color:var(--tx);font-weight:700}
+.bars .avg{position:absolute;left:0;right:0;height:0;display:block;border-top:1px dashed rgba(245,242,234,.5);pointer-events:none;z-index:2}
+.bars .avg span{left:0;right:auto;transform:none;bottom:5px;font-size:11.5px;color:var(--tx2);background:var(--s1);padding:0 6px 0 0}
+.bx{display:grid;grid-template-columns:repeat(10,1fr);gap:10px;margin-top:8px;font-size:12px;color:var(--mut2);text-align:center;font-variant-numeric:tabular-nums}
+.lend .row2{margin-top:18px}
+.lendres{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);margin-top:22px;padding:26px 28px}
+.lendres>div+div{padding-left:24px;border-left:1px solid var(--i-hair)}
+.lendres .fig{font-size:40px;margin-top:8px;letter-spacing:-.035em;line-height:1}
+#basis{margin-top:12px}
+.rules{width:100%;border-collapse:collapse;margin-top:26px;font-size:14px}
+.rules th{padding:0 10px 10px;font-size:12.5px;font-weight:500;color:var(--mut);text-align:right;line-height:1.35;vertical-align:bottom}
+.rules td{padding:12px 10px;text-align:right;border-top:1px solid var(--hair2);font-variant-numeric:tabular-nums;color:var(--tx2)}
+.rules th:first-child,.rules td:first-child{text-align:left;padding-left:0;white-space:nowrap}
+.rules th:last-child,.rules td:last-child{padding-right:0}
+.rules td:first-child{font-weight:500;color:var(--tx)}
+.rules td span{display:inline-block;min-width:52px;padding:3px 8px;border-radius:7px;text-align:center;transition:background var(--t),color var(--t)}
+.rules td.on span{background:var(--amber-t);color:var(--amber);font-weight:700}
+.offn{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 0;border-top:1px solid var(--hair2);font-size:14px;color:var(--mut)}
+.offn b{min-width:52px;text-align:center;font-weight:500;padding:3px 8px;border-radius:7px;transition:background var(--t),color var(--t)}
+.offn.on{color:var(--tx2)}.offn.on b{background:var(--amber-t);color:var(--amber);font-weight:700}
+@media(max-width:1000px){.mgrid{grid-template-columns:1fr}}
+@media(max-width:640px){.bars{gap:5px;height:150px}.bx{gap:5px}.bars span{font-size:10.5px}.lendres{grid-template-columns:1fr;padding:22px 20px}.lendres>div+div{padding:18px 0 0;margin-top:18px;border-left:0;border-top:1px solid var(--i-hair)}.rules{font-size:13px}.rules th,.rules td{padding-left:4px;padding-right:4px}}
+
+/* ---------- Stress ---------- */
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.sl-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px}
+.sl-top .fig{font-size:clamp(46px,4.6vw,64px);letter-spacing:-.045em;line-height:1}
+.range{position:relative;height:40px;margin:32px 0 4px}
+.range input{position:absolute;inset:0;width:100%;height:40px;margin:0;opacity:0;cursor:pointer;z-index:3}
+.rt{position:absolute;left:0;right:0;top:17px;height:6px;border-radius:999px;background:var(--s3)}
+.rf{position:absolute;left:0;right:0;top:17px;height:6px;border-radius:999px;background:linear-gradient(90deg,#5FAE88,#DFA84F 62%,#E07A62);transition:clip-path .12s linear}
+.rk{position:absolute;top:9px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--ivory);box-shadow:0 0 0 4px rgba(223,168,79,.22),0 3px 10px rgba(0,0,0,.45);transition:left .12s linear,transform .2s var(--ease)}
+.range:hover .rk,.range:active .rk{transform:scale(1.12)}
+.range input:focus-visible~.rk{outline:2px solid var(--amber);outline-offset:4px}
+.capm{position:absolute;top:10px;height:20px;width:2px;margin-left:-1px;border-radius:2px;background:var(--tx);opacity:.75;z-index:2;transition:left var(--t) var(--ease)}
+.capm span{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;color:var(--tx2);white-space:nowrap}
+.rs{display:flex;justify-content:space-between;font-size:12px;color:var(--mut2);font-variant-numeric:tabular-nums}
+.warn{margin-top:16px;font-size:13.5px;font-weight:500;color:var(--bad);min-height:21px;line-height:1.5}
+.pair{display:grid;grid-template-columns:1fr 1fr;margin-top:22px;padding-top:22px;border-top:1px solid var(--hair2)}
+.pair>div+div{padding-left:22px;border-left:1px solid var(--hair2)}
+.pair .fig{font-size:26px;margin-top:8px}
+.be{display:flex;flex-direction:column}
+.be .fig{font-size:clamp(46px,4.6vw,64px);letter-spacing:-.045em;line-height:1;margin-top:12px}
+.be .desc{color:var(--i-tx2);margin-top:12px}
+.risk{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;margin-top:16px;padding:8px 14px 8px 12px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(13,23,38,.06);color:var(--i-tx);transition:background var(--t),color var(--t)}
+.risk i{width:8px;height:8px;border-radius:50%;transition:background var(--t)}
+.gauge{position:relative;height:72px;margin-top:auto;padding-top:28px}
+.gauge .t{position:absolute;left:0;right:0;top:28px;height:10px;border-radius:999px;background:linear-gradient(90deg,#5FAE88,#DFA84F 50%,#D9694F)}
+.gauge .m{position:absolute;top:20px;width:4px;height:26px;margin-left:-2px;border-radius:3px;background:var(--i-tx);box-shadow:0 0 0 3px var(--ivory);transition:left var(--t) var(--ease)}
+.gauge .sc{position:absolute;top:46px;transform:translateX(-50%);font-size:12px;font-weight:500;color:var(--i-mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gauge .sc::before{content:"";display:block;width:1px;height:5px;margin:0 auto 3px;background:#B9B09E}
+.gauge .sc.e0{transform:none}.gauge .sc.e0::before{margin-left:0}.gauge .sc.e1{transform:translateX(-100%)}.gauge .sc.e1::before{margin-right:0}
+.scen{margin-top:28px}
+.scen-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.scen-h h2{font-size:22px;margin-top:6px}
+.leg2{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:13px;color:var(--mut)}
+.leg2 i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:8px}
+.leg2 .lnk{width:16px;height:0;border-radius:0;border-top:2px dashed var(--amber);vertical-align:3px}
+.leg2 .sfk{background:rgba(224,122,98,.18);border:1px dashed var(--bad)}
+.leg2 b{color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums}
+.chart{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;height:260px;margin-top:40px;border-bottom:1px solid var(--hair)}
+.chart .col{position:relative;height:100%}
+.chart .ln,.chart .eq,.chart .sf{position:absolute;left:50%;width:min(120px,64%);transform:translateX(-50%);transition:height var(--t) var(--ease),bottom var(--t) var(--ease)}
+.chart .ln{bottom:0;background:var(--blue-d);border-radius:2px 2px 1px 1px}
+.chart .eq{background:var(--blue-l);border-radius:7px 7px 0 0}
+.chart .col.noeq .ln{border-radius:7px 7px 1px 1px}
+.chart .sf{background:rgba(224,122,98,.16);border:1.5px dashed var(--bad);border-bottom:0;border-radius:7px 7px 0 0;opacity:0;transition:height var(--t) var(--ease),bottom var(--t) var(--ease),opacity .2s}
+.chart .col.neg .sf{opacity:1}
+.chart .lbl2{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--tx);white-space:nowrap;font-variant-numeric:tabular-nums;transition:bottom var(--t) var(--ease)}
+.loanline{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--amber);z-index:3;pointer-events:none;transition:bottom var(--t) var(--ease)}
+.cx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:12px;text-align:center;font-size:13.5px;font-weight:500;color:var(--mut)}
+.cx div:first-child{color:var(--tx);font-weight:600}
+.tbl{width:100%;border-collapse:collapse;margin-top:30px;font-size:14px}
+.tbl th{padding:0 12px 10px;font-size:12.5px;font-weight:500;color:var(--mut);text-align:right}
+.tbl td{padding:14px 12px;border-top:1px solid var(--hair2);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--tx2)}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0}
+.tbl th:last-child,.tbl td:last-child{padding-right:0}
+.tbl td:first-child{color:var(--tx);font-weight:500}
+.tbl td.neg{color:var(--bad);font-weight:600}
+.mb{display:inline-block;width:72px;height:6px;margin-right:12px;border-radius:999px;background:var(--s3);vertical-align:middle;overflow:hidden}
+.mb i{display:block;height:100%;border-radius:999px;transition:width var(--t) var(--ease),background var(--t)}
+@media(max-width:1000px){.sgrid{grid-template-columns:1fr}.be{min-height:320px}}
+@media(max-width:640px){.chart{gap:10px;height:210px}.cx{gap:10px}.chart .lbl2{font-size:11.5px}.tbl{font-size:12.5px}.tbl th,.tbl td{padding-left:5px;padding-right:5px}.mb{display:none}.pair .fig{font-size:21px}.pair>div+div{padding-left:14px}}
+
+/* ---------- Methodology ---------- */
+.summary{padding:30px 34px}
+.kgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:22px}
+.kgrid>div{padding:0 22px;border-left:1px solid var(--i-hair)}
+.kgrid>div:first-child{padding-left:0;border-left:0}
+.kgrid .fig{font-size:40px;letter-spacing:-.04em;margin-top:10px;line-height:1}
+.kgrid .s{font-size:13px;color:var(--i-mut);margin-top:8px;line-height:1.45}
+.report{margin-top:20px}
+.rsec{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px 56px;padding:48px 0;border-top:1px solid var(--hair2)}
+.rsec:first-child{border-top:0}
+.rsec-h .n{font-size:13px;font-weight:600;color:var(--amber);font-variant-numeric:tabular-nums}
+.rsec-h h2{font-size:24px;margin:8px 0 12px}
+.rsec-h p{font-size:15px;color:var(--mut)}
+.rsec-b h3{font:600 15px/1.3 var(--fh);color:var(--tx);margin-bottom:16px}
+.tl{display:flex;height:56px;border-radius:12px;overflow:hidden;font-size:13px;font-weight:600}
+.tl div{display:flex;flex-direction:column;justify-content:center;padding:0 16px}
+.tl .tr{flex:5;background:var(--s3);color:var(--tx)}
+.tl .te{flex:1.15;background:var(--amber);color:var(--i-tx)}
+.tl small{font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:110px minmax(0,1fr) 64px 92px;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--hair2);font-size:14px}
+.hb.hd{border-top:0;padding-top:0;font-size:12.5px;color:var(--mut)}
+.hb .k{color:var(--tx);font-weight:500}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
+.hb .tr2{position:relative;height:8px;border-radius:999px;background:var(--s3)}
+.hb .tr2 i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--amber)}
+.hb.all .k,.hb.all .v{font-weight:700;color:var(--tx)}
+.elas{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--hair2);border-radius:var(--r2);overflow:hidden}
+.elas>div{padding:18px 20px}.elas>div+div{border-left:1px solid var(--hair2)}
+.elas .fig{font-size:30px;margin-top:6px}
+.elas .note{margin-top:6px}
+.dv{display:grid;grid-template-columns:150px minmax(0,1fr) 120px 64px;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--hair2);font-size:14px}
+.dv.hd{border-top:0;padding-top:0;font-size:12.5px;color:var(--mut)}
+.dv .k{color:var(--tx);font-weight:500}
+.dv .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
+.dv .c{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut2);font-size:13px}
+.dv .ax{position:relative;height:14px}
+.dv .ax::before{content:"";position:absolute;left:var(--z);top:-4px;bottom:-4px;width:1px;background:var(--hair)}
+.dv .ax i{position:absolute;top:2px;height:10px;border-radius:3px}
+.dv .ax i.p{background:var(--amber)}.dv .ax i.n{background:var(--blue)}
+.rv{display:grid;gap:14px}
+.rv .rw,.rvx{display:grid;grid-template-columns:150px minmax(0,1fr) 104px;align-items:center;gap:14px;font-size:14px}
+.rv .rw b{font-weight:500;color:var(--tx)}
+.rv .rw span{text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
+.rv .tk{position:relative;height:10px;border-radius:999px;background:var(--s3)}
+.rv .bd{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--amber)}
+.rv .one{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:2px;background:var(--tx)}
+.rvx{margin-top:8px}
+.rvx .ax2{position:relative;height:18px;font-size:12px;color:var(--mut2);font-variant-numeric:tabular-nums}
+.rvx .ax2 span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.rvx .ax2 span:first-child{transform:none}.rvx .ax2 span:last-child{transform:translateX(-100%)}
+.mtab{width:100%;border-collapse:collapse;font-size:14px}
+.mtab th{padding:0 10px 10px;font-size:12.5px;font-weight:500;color:var(--mut);text-align:right}
+.mtab td{padding:12px 10px;border-top:1px solid var(--hair2);text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2)}
+.mtab th:first-child,.mtab td:first-child{text-align:left;padding-left:0}
+.mtab th:last-child,.mtab td:last-child{padding-right:0}
+.mtab td:first-child{color:var(--tx);font-weight:500}
+.mtab tr.all td{font-weight:700;color:var(--tx)}
+.mtab td.hc span{display:inline-block;min-width:54px;padding:3px 8px;border-radius:6px;text-align:center}
+details.more{margin-top:28px;border-top:1px solid var(--hair2)}
+details.more summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 4px;cursor:pointer;font-size:14px;font-weight:500;color:var(--tx2);transition:color .2s}
+details.more summary:hover{color:var(--tx)}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary svg{flex:none;color:var(--mut);transition:transform var(--t) var(--ease)}
+details.more[open] summary svg{transform:rotate(180deg)}
+details.more .more-b{padding-top:10px;font-size:14px;color:var(--mut);line-height:1.65}
+details.more[open] .more-b{animation:advIn 280ms var(--ease)}
+details.more .more-b p+p{margin-top:10px}
+.lim{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.lim>div{padding:18px 0;border-top:1px solid var(--hair2)}
+.lim>div:nth-child(-n+2){border-top:0;padding-top:0}
+.lim b{display:block;font-size:15px;font-weight:600;color:var(--tx);margin-bottom:6px}
+.lim span{font-size:14px;color:var(--mut);line-height:1.6}
+@media(max-width:1100px){.kgrid{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}.kgrid>div:nth-child(4){padding-left:0;border-left:0}.rsec{grid-template-columns:1fr;gap:20px}}
+@media(max-width:640px){.summary{padding:24px 20px}.kgrid{grid-template-columns:1fr 1fr}.kgrid>div{padding:0 14px}.kgrid>div:nth-child(odd){padding-left:0;border-left:0}.kgrid>div:nth-child(4){padding-left:14px;border-left:1px solid var(--i-hair)}.kgrid .fig{font-size:32px}.rsec{padding:36px 0}.hb{grid-template-columns:86px minmax(0,1fr) 46px 64px;gap:10px;font-size:13px}.dv{grid-template-columns:96px minmax(0,1fr) 78px;gap:10px;font-size:13px}.dv .c{display:none}.rv .rw,.rvx{grid-template-columns:96px minmax(0,1fr) 86px;gap:10px;font-size:13px}.elas{grid-template-columns:1fr}.elas>div+div{border-left:0;border-top:1px solid var(--hair2)}.lim{grid-template-columns:1fr}.lim>div:nth-child(2){border-top:1px solid var(--hair2);padding-top:18px}.mtab{font-size:12.5px}.mtab th,.mtab td{padding-left:5px;padding-right:5px}}
+
+/* ---------- Footer ---------- */
+.foot-b{border-top:1px solid var(--hair2)}
+.foot-b .in2{max-width:1320px;margin:0 auto;padding:28px 32px 40px;display:flex;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;font-size:13px;color:var(--mut2);line-height:1.6}
+.foot-b a{color:var(--amber);font-weight:500;text-decoration:none}
+.foot-b a:hover{text-decoration:underline}
+@media(max-width:640px){.foot-b .in2{padding:24px 16px 32px}.foot-b .in2 p:last-child{text-align:left!important}}
 </style>
 </head>
 <body class="is-loading">
 
-<style>
-/* App bar */
-.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line)}
-.bar-in{max-width:1440px;margin:0 auto;padding:12px 28px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
-.logo{width:34px;height:34px;border-radius:10px;background:var(--navy);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-.logo i{width:12px;height:12px;background:var(--amber);transform:rotate(45deg);border-radius:2px;box-shadow:6px -6px 0 -3px var(--blue)}
-.brand b{font-family:var(--fh);font-size:16px;font-weight:600;letter-spacing:-.01em;display:block;line-height:1.1}
-.brand span{font-size:12px;color:var(--mut)}
-.tabs{justify-self:center;position:relative;display:flex;gap:2px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
-.tab{position:relative;z-index:1;border:0;background:none;padding:9px 18px;border-radius:999px;font-weight:500;font-size:14px;color:var(--mut);cursor:pointer;white-space:nowrap;transition:color .25s var(--ease)}
-.tab:hover{color:var(--ink)}
-.tab[aria-selected=true]{color:#F5F2EA}
-.tab .s{display:none}
-.pill-ind{position:absolute;z-index:0;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--sel);transition:transform .45s var(--ease),width .45s var(--ease)}
-.meta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut)}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);white-space:nowrap}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 20%,transparent)}
-.gh{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
-.gh:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
-@media(max-width:1360px){.meta .chip{display:none}}
-@media(max-width:1120px){.bar-in{grid-template-columns:1fr auto;padding:10px 20px;gap:10px}.tabs{grid-column:1/-1;grid-row:2;justify-self:stretch;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:1 0 auto;padding:9px 14px}}
-@media(max-width:560px){.bar-in{padding:10px 16px}.tab{padding:8px 9px;font-size:13px}.tab .l{display:none}.tab .s{display:inline}.brand span span{display:none}}
-</style>
 <header class="bar">
 <div class="bar-in">
-<a class="brand" href="#valuation" aria-label="Dubai Market-Value Engine home"><span class="logo" aria-hidden="true"><i></i></span><span><b>Dubai Market-Value Engine</b><span>Property and mortgage intelligence</span></span></a>
+<a class="brand" href="#valuation" aria-label="Dubai Market-Value Engine, property valuation"><span class="logo" aria-hidden="true"><i></i></span><span><b>Dubai Market-Value Engine</b><small>Property &amp; mortgage intelligence</small></span></a>
 <nav class="tabs" role="tablist" aria-label="Sections" id="tabs">
-<span class="pill-ind" id="ind" aria-hidden="true"></span>
+<span class="ind" id="ind" aria-hidden="true"></span>
 <button class="tab" role="tab" id="t-valuation" aria-controls="panel-valuation" aria-selected="true" data-tab="valuation"><span class="l">Property valuation</span><span class="s">Valuation</span></button>
 <button class="tab" role="tab" id="t-mortgage" aria-controls="panel-mortgage" aria-selected="false" tabindex="-1" data-tab="mortgage"><span class="l">Mortgage intelligence</span><span class="s">Mortgage</span></button>
 <button class="tab" role="tab" id="t-stress" aria-controls="panel-stress" aria-selected="false" tabindex="-1" data-tab="stress"><span class="l">Downturn stress test</span><span class="s">Stress test</span></button>
 <button class="tab" role="tab" id="t-methodology" aria-controls="panel-methodology" aria-selected="false" tabindex="-1" data-tab="methodology"><span class="l">Model &amp; methodology</span><span class="s">Methodology</span></button>
 </nav>
-<div class="meta"><span class="chip"><span class="dot"></span><span id="stamp1" class="sk">DLD data to 30 Nov 2026</span></span><a class="gh" href="https://github.com/amaanthekhan/mpba_programming_for_analytics" aria-label="Code and notebooks on GitHub" title="Code and notebooks on GitHub"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a></div>
+<div class="meta"><span class="chip"><span class="dot"></span><span id="stamp1">DLD data</span></span>
+<a class="icon-btn" href="https://github.com/amaanthekhan/mpba_programming_for_analytics" aria-label="Code and notebooks on GitHub" title="Code and notebooks on GitHub"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a></div>
 </div>
 </header>
 
-<style>
-/* Shell, cards, panels */
-.wrap{max-width:1320px;margin:0 auto;padding:28px 28px 64px}
-.panel{display:none}
-.panel.on{display:block;animation:panelIn .5s var(--ease) both}
-@keyframes panelIn{from{opacity:0;transform:translateY(10px)}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:24px}
-.rise{animation:riseIn .6s var(--ease) both}
-.panel.on .rise:nth-child(2){animation-delay:.05s}.panel.on .rise:nth-child(3){animation-delay:.1s}.panel.on .rise:nth-child(4){animation-delay:.15s}
-@keyframes riseIn{from{opacity:0;transform:translateY(12px)}}
-.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin:6px 0 22px;flex-wrap:wrap}
-.ph .chip{font-size:12.5px;color:var(--mut)}
-.ph h1{font-size:clamp(28px,3vw,38px);font-weight:600}
-.ph p{color:var(--mut);margin-top:8px;max-width:640px}
-.err{display:none;margin-bottom:20px;padding:14px 18px;border-radius:14px;background:var(--badbg);color:var(--bad);font-weight:600}
-.err.on{display:block}
-/* Context strip on the mortgage and stress tabs */
-.ctx{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 14px 12px 18px;margin-bottom:22px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.ctx .what{font-weight:600}
-.ctx .sep{width:1px;height:18px;background:var(--line)}
-.ctx .val{font-family:var(--fh);font-weight:600}
-.ctx button{margin-left:auto;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s,transform .2s var(--ease)}
-.ctx button:hover{border-color:var(--acc);transform:translateY(-1px)}
-@media(max-width:560px){.ctx{gap:4px 10px;padding:14px 16px}.ctx .sep{display:none}.ctx .what{flex-basis:100%}.ctx button{margin:8px 0 0;flex-basis:100%}}
-/* Skeletons while model.json loads */
-.is-loading .sk{color:transparent!important;background:linear-gradient(90deg,var(--line2) 25%,var(--line) 37%,var(--line2) 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite;border-radius:8px}
-.is-loading .sk *{visibility:hidden}
-.is-loading .hero .sk{background:linear-gradient(90deg,#1A2A40 25%,#24364F 37%,#1A2A40 63%);background-size:400% 100%}
-@keyframes shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
-</style>
 <main class="wrap">
 <div class="err" id="err" role="alert">The model file could not be loaded. Reload the page to try again.</div>
 
-<style>
-/* Valuation tab */
-.vgrid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;align-items:start}
-.form h2{font-size:18px;font-weight:600}
-.presets{display:grid;gap:8px;margin:14px 0 6px}
-.preset{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:11px 14px;border:1px solid var(--line);background:var(--bg);border-radius:12px;cursor:pointer;transition:border-color .2s,transform .2s var(--ease),background .2s}
-.preset:hover{border-color:color-mix(in srgb,var(--acc) 60%,var(--line));transform:translateY(-1px)}
-.preset[aria-pressed=true]{border-color:var(--sel);background:var(--card);box-shadow:inset 0 0 0 1px var(--sel)}
-.preset b{font-weight:600;font-size:14px}
-.preset span{font-size:12px;color:var(--mut);white-space:nowrap}
-.note{font-size:12.5px;color:var(--mut);margin-top:8px}
-.fg{margin-top:16px}
-.fg label,.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:6px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.in,select.in{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);font-size:15px;transition:border-color .2s,box-shadow .2s}
-.in:hover{border-color:color-mix(in srgb,var(--mut) 40%,var(--line))}
-.in:focus{outline:none;border-color:var(--sel);box-shadow:0 0 0 3px color-mix(in srgb,var(--amber) 35%,transparent)}
-.affix{position:relative}.affix .in{padding-left:48px}.affix span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;color:var(--mut)}
-.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.seg button{position:relative;z-index:1;height:36px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;transition:color .2s}
-.seg button[aria-pressed=true]{color:var(--ink);font-weight:600}
-.seg .knob{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;border-radius:9px;background:var(--card);box-shadow:0 1px 2px rgba(14,26,43,.12),0 0 0 1px var(--line);transition:transform .35s var(--ease)}
-.toggles{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px}
-.sw{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;user-select:none}
-.sw input{position:absolute;opacity:0;width:1px;height:1px}
-.sw i{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;transition:background .25s var(--ease)}
-.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .25s var(--ease)}
-.sw input:checked+i{background:var(--sel)}.sw input:checked+i::after{transform:translateX(16px)}
-.sw input:focus-visible+i{outline:2px solid var(--amber);outline-offset:2px}
-.hint{font-size:12.5px;color:var(--mut);margin-top:6px;min-height:18px}
-/* Hero value card */
-.hero{position:relative;overflow:hidden;background:var(--navy);color:#F2EEE4;border-radius:22px;padding:28px 30px 26px;box-shadow:var(--shadow2);isolation:isolate}
-.hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:520px;height:520px;background:radial-gradient(closest-side,rgba(227,165,72,.16),transparent 70%);z-index:-1}
-.hero .eyebrow{color:#9FB0C4}
-.big{font-size:clamp(44px,5.4vw,72px);font-weight:600;line-height:1;margin:12px 0 8px;letter-spacing:-.035em}
-.hero .pps{color:#B9C4D0;font-size:14px}
-.vd{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:7px 12px 7px 10px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
-.vd i{width:8px;height:8px;border-radius:50%}
-.vd.within i{background:var(--amber)}.vd.above i{background:#F08A74}.vd.below i{background:#7CC4A0}
-.scale{position:relative;height:124px;margin:22px 6px 0;cursor:crosshair;touch-action:pan-y}
-.st{position:absolute;left:0;right:0;top:40px;height:10px;border-radius:999px;background:rgba(255,255,255,.08)}
-.sb{position:absolute;top:40px;height:10px;border-radius:999px;background:linear-gradient(90deg,rgba(227,165,72,.55),#E3A548 50%,rgba(227,165,72,.55));box-shadow:0 0 24px rgba(227,165,72,.35);transition:left .6s var(--ease),width .6s var(--ease)}
-.mk{position:absolute;width:2px;margin-left:-1px;border-radius:2px;transition:left .6s var(--ease),opacity .3s}
-.mk.e{top:28px;height:34px;background:#F5F2EA}.mk.a{top:28px;height:72px;background:#7FA8D6}
-.mk span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600}
-.mk span em{font-style:normal;font-weight:500;opacity:.75;margin-left:4px}
-.mk.e span{top:-24px;color:#F5F2EA}.mk.a span{top:74px;color:#9EC0E6}
-.mk.L span,.ends.L{transform:translateX(-4px)}.mk.R span,.ends.R{transform:translateX(calc(-100% + 4px))}
-.ends{position:absolute;top:58px;z-index:1;padding:0 5px;background:var(--navy);font-size:12px;color:#B9C4D0;transform:translateX(-50%);white-space:nowrap;transition:left .6s var(--ease)}
-.xh{position:absolute;top:22px;height:50px;width:1px;background:rgba(245,242,234,.55);pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
-.xh span{position:absolute;bottom:calc(100% + 6px);left:0;transform:translateX(-50%);white-space:nowrap;padding:6px 10px;border-radius:8px;background:#F5F2EA;color:#0E1A2B;font-size:12px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.scale.hov .xh{opacity:1}.scale.hov .mk.e span{opacity:.25}
-.is-loading .mk,.is-loading .ends{opacity:0}
-.leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:#9FB0C4;margin-top:6px}
-.leg .r{margin-left:auto}
-.leg i{display:inline-block;width:14px;height:6px;border-radius:3px;vertical-align:middle;margin-right:6px}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
-.tile{padding:18px 20px}
-.tile .v{font-size:24px;font-weight:600;margin-top:8px;line-height:1.15}
-.tile .s{font-size:13px;color:var(--mut);margin-top:6px}
-.up{color:var(--bad)}.down{color:var(--good)}
-.area{margin-top:16px}
-.area-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.area-h h3{font-size:22px;font-weight:600;margin-top:6px}
-.tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--accbg);color:var(--acc)}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:18px}
-.stats div{background:var(--card);padding:16px 18px}
-.stats .sl{display:block;font-size:12.5px;font-weight:500;color:var(--mut);line-height:1.35}
-.stats b{display:block;font-family:var(--fh);font-size:22px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
-.segtxt{margin-top:14px;font-size:13.5px;color:var(--ink2)}
-@media(max-width:1180px){.vgrid{grid-template-columns:360px minmax(0,1fr)}}
-@media(max-width:980px){.vgrid{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.wrap{padding:20px 16px 48px}.tiles{grid-template-columns:1fr}.row2{grid-template-columns:1fr 1fr}.hero{padding:22px 20px}.card{padding:20px}}
-</style>
+<!-- ======================= PROPERTY VALUATION ======================= -->
 <section class="panel on" id="panel-valuation" role="tabpanel" aria-labelledby="t-valuation">
 <div class="ph rise"><div><h1>What is this home worth?</h1><p>A market value from comparable Dubai Land Department sales, an honest 80% range around it, and a verdict on the asking price.</p></div><span class="chip sk" id="stamp2">Loading model</span></div>
 <div class="vgrid">
 <form class="card form rise" id="f" autocomplete="off">
-<h2>Property</h2>
+<div class="grp"><div class="grp-h"><h2>Start from a real sale</h2><span>2026, unseen by the model</span></div>
 <div class="presets" id="presets"></div>
-<p class="note" id="presetnote">Examples are real 2026 sales the model never saw.</p>
-<div class="fg"><label for="area">Area (DLD name)</label><select class="in" id="area"></select></div>
-<div class="fg"><label for="bld">Building <span class="mut" style="font-weight:400">· optional, improves accuracy</span></label><input class="in" id="bld" list="bldlist" placeholder="Start typing a building name"><datalist id="bldlist"></datalist><p class="hint" id="bldnote"></p></div>
-<div class="row2 fg" style="margin-top:8px">
-<div><span class="lbl">Type</span><div class="seg" id="type"><span class="knob"></span><button type="button" data-v="0" aria-pressed="true">Apartment</button><button type="button" data-v="1" aria-pressed="false">Villa</button></div></div>
-<div><span class="lbl">Status</span><div class="seg" id="status"><span class="knob"></span><button type="button" data-v="0" aria-pressed="true">Ready</button><button type="button" data-v="1" aria-pressed="false">Off-plan</button></div></div>
+<p class="hint" id="presetnote">Examples are real 2026 sales the model never saw.</p></div>
+<div class="grp"><div class="grp-h"><h2>Location</h2></div>
+<div class="fld"><label for="area">Area (DLD name)</label><select class="in" id="area"></select></div>
+<div class="fld"><label for="bld">Building <span style="color:var(--mut2);font-weight:400">· optional, improves accuracy</span></label><input class="in" id="bld" list="bldlist" placeholder="Start typing a building name"><datalist id="bldlist"></datalist><p class="hint" id="bldnote"></p></div>
 </div>
-<div class="row2 fg">
-<div><label for="size">Size</label><input class="in" id="size" type="number" min="15" max="30000" step="1" inputmode="decimal"></div>
-<div><label for="unit">Unit</label><select class="in" id="unit"><option value="sqm">sq m</option><option value="sqft">sq ft</option></select></div>
+<div class="grp"><div class="grp-h"><h2>Property</h2></div>
+<div class="row2">
+<div class="fld"><span class="lb">Type</span><div class="seg" id="type"><span class="knob"></span><button type="button" data-v="0" aria-pressed="true">Apartment</button><button type="button" data-v="1" aria-pressed="false">Villa</button></div></div>
+<div class="fld"><span class="lb">Status</span><div class="seg" id="status"><span class="knob"></span><button type="button" data-v="0" aria-pressed="true">Ready</button><button type="button" data-v="1" aria-pressed="false">Off-plan</button></div></div>
 </div>
-<div class="row2 fg">
-<div><label for="rooms">Bedrooms</label><select class="in" id="rooms"><option value="na">Not sure</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5+</option></select></div>
-<div><label for="month">Value as of</label><select class="in" id="month"></select></div>
+<div class="row2 wide">
+<div class="fld"><label for="size">Size</label><div class="joined"><input class="in" id="size" type="number" min="15" max="30000" step="1" inputmode="decimal"><select class="in" id="unit" aria-label="Size unit"><option value="sqm">sq m</option><option value="sqft">sq ft</option></select></div></div>
+<div class="fld"><label for="rooms">Bedrooms</label><select class="in" id="rooms"><option value="na">Not sure</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5+</option></select></div>
 </div>
-<div class="toggles"><label class="sw"><input type="checkbox" id="parking" checked><i></i>Parking</label><label class="sw"><input type="checkbox" id="metro"><i></i>Metro station listed nearby</label></div>
-<div class="fg"><label for="price">Asking price</label><div class="affix"><span>AED</span><input class="in" id="price" type="number" min="0" step="1000" inputmode="numeric" placeholder="Optional"></div></div>
+</div>
+<div class="grp"><div class="grp-h"><h2>Price</h2></div>
+<div class="row2">
+<div class="fld"><label for="price">Asking price</label><div class="affix"><span>AED</span><input class="in" id="price" type="number" min="0" step="1000" inputmode="numeric" placeholder="Optional"></div></div>
+<div class="fld"><label for="month">Value as of</label><select class="in" id="month"></select></div>
+</div>
+</div>
+<details class="grp adv" id="adv"><summary><h2>Amenities</h2><span class="advs" id="advsum"></span><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<div class="adv-b"><label class="sw">Parking<input type="checkbox" id="parking" checked><i></i></label><label class="sw">Metro station listed nearby<input type="checkbox" id="metro"><i></i></label><p class="hint" style="margin-top:2px">Metro is set from the area’s records when you change area.</p></div>
+</details>
 </form>
 
 <div>
-<section class="hero rise" aria-live="polite">
-<p class="eyebrow sk" id="vlabel">Estimated market value</p>
-<p class="big num sk" id="est">AED 0,000,000</p>
+<section class="ivory val rise" aria-live="polite">
+<div class="val-top"><p class="lab sk" id="vlabel">Estimated market value</p></div>
+<p class="fig hero-fig sk" id="est">AED 0,000,000</p>
 <p class="pps sk" id="pps">AED 00,000 per sq m</p>
 <div id="verdict"></div>
 <div class="scale" id="scale" role="img" aria-label="80% market range">
@@ -224,21 +459,22 @@ a{color:inherit}
 <span class="ends" id="lo"></span><span class="ends" id="hi"></span>
 <div class="xh" id="xh"><span id="xht"></span></div>
 </div>
-<div class="leg"><span><i style="background:#E3A548"></i>80% range</span><span><i style="background:#F5F2EA;width:2px;height:12px"></i>Estimate</span><span><i style="background:#7FA8D6;width:2px;height:12px"></i>Asking price</span><span class="r">Hover the scale to test any price</span></div>
-<p class="pps" id="mid" style="margin-top:10px;font-size:13px"></p>
-</section>
-<div class="tiles">
-<div class="card tile rise"><p class="eyebrow">Asking vs estimate</p><p class="v num sk" id="gapv">–</p><p class="s" id="gaps"></p></div>
-<div class="card tile rise"><p class="eyebrow">80% range</p><p class="v num sk" id="rngtxt">–</p><p class="s" id="rngs"></p></div>
-<div class="card tile rise"><p class="eyebrow">Comparables used</p><p class="v sk" id="src">–</p><p class="s" id="srcs"></p></div>
+<div class="leg"><span><i style="background:var(--amber)"></i>80% range</span><span><i style="background:var(--i-tx);width:2px;height:12px"></i>Estimate</span><span><i style="background:var(--blue);width:2px;height:12px"></i>Asking price</span><span class="r">Hover or tap the scale to test any price</span></div>
+<div class="metrics">
+<div><p class="lab">Asking vs estimate</p><p class="fig v sk" id="gapv">–</p><p class="s" id="gaps"></p></div>
+<div><p class="lab">80% range</p><p class="fig v sk" id="rngtxt">–</p><p class="s" id="rngs"></p></div>
+<div><p class="lab">Comparables used</p><p class="fig v sk" id="src">–</p><p class="s" id="srcs"></p></div>
 </div>
-<section class="card area rise">
-<div class="area-h"><div><p class="eyebrow">Area intelligence</p><h3 id="aname" class="sk">Area</h3></div><span class="tag sk" id="seg">Segment</span></div>
+<p class="foot"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v3.6M8 5.2v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="mid"></span></p>
+</section>
+
+<section class="area rise">
+<div class="area-h"><div><p class="lab">Area intelligence</p><h2 id="aname" class="sk">Area</h2></div><span class="pill sk" id="seg">Segment</span></div>
 <div class="stats">
-<div><span class="sl">Median price per sq m, 2025</span><b id="appsm" class="sk">–</b></div>
-<div><span class="sl">Growth a year, 2021–25</span><b id="agr" class="sk">–</b></div>
-<div><span class="sl">Buyers using a mortgage</span><b id="amort" class="sk">–</b></div>
-<div><span class="sl">Clean sales since 2021</span><b id="asales" class="sk">–</b></div>
+<div><span class="lab">Median price per sq m, 2025</span><b id="appsm" class="fig sk">–</b></div>
+<div><span class="lab">Growth a year, 2021–25</span><b id="agr" class="fig sk">–</b></div>
+<div><span class="lab">Buyers using a mortgage</span><b id="amort" class="fig sk">–</b></div>
+<div><span class="lab">Clean sales since 2021</span><b id="asales" class="fig sk">–</b></div>
 </div>
 <p class="segtxt" id="segtxt"></p>
 </section>
@@ -246,248 +482,162 @@ a{color:inherit}
 </div>
 </section>
 
-<style>
-/* Mortgage tab */
-.mgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
-.score-top{display:flex;align-items:flex-end;gap:14px;margin-top:10px}
-.score-top .big{margin:0;color:var(--ink)}
-.score-top .of{font-family:var(--fh);font-size:22px;color:var(--mut);padding-bottom:8px}
-.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:20px 0 12px}
-.cells i{height:12px;border-radius:4px;background:var(--line2);transition:background .4s var(--ease),transform .4s var(--ease)}
-.cells i.f{background:color-mix(in srgb,var(--blue) 55%,var(--line2))}
-.cells i.cur{background:var(--amber);transform:scaleY(1.35)}
-.rate{font-size:14.5px;color:var(--ink2)}
-.dec{margin-top:26px}
-.bars{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;align-items:end;height:170px;margin-top:14px;border-bottom:1px solid var(--line);padding-top:22px}
-.bars div{position:relative;height:100%;display:flex;align-items:flex-end}
-.bars b{display:block;width:100%;border-radius:6px 6px 2px 2px;background:color-mix(in srgb,var(--blue) 70%,var(--card));transition:height .6s var(--ease),background .3s}
-.bars div.cur b{background:var(--amber)}
-.bars span{position:absolute;left:50%;transform:translateX(-50%);font-size:11px;font-weight:600;color:var(--mut);white-space:nowrap}
-.bars div.cur span{color:var(--acc)}
-.bx{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:6px;font-size:11px;color:var(--mut);text-align:center}
-.lend .bigrow{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:20px}
-.lend .bigrow div{background:var(--card);padding:20px}
-.lend .bigrow b{display:block;font-family:var(--fh);font-size:34px;font-weight:600;letter-spacing:-.03em;margin-top:6px}
-.rules{width:100%;border-collapse:separate;border-spacing:0;margin-top:20px;font-size:13.5px}
-.rules th,.rules td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
-.rules th{font-size:12px;font-weight:600;color:var(--mut);line-height:1.3}
-.rules td:first-child{white-space:nowrap}
-.rules td:first-child,.rules th:first-child{text-align:left}
-.rules td{font-family:var(--fh);font-variant-numeric:tabular-nums}
-.rules td:first-child{font-family:var(--fb);font-weight:600}
-.rules td.on{background:var(--accbg);color:var(--acc);font-weight:700;border-radius:8px}
-.offn{margin-top:10px;font-size:13px;color:var(--mut)}
-.offn.on{color:var(--acc);font-weight:600}
-@media(max-width:980px){.mgrid{grid-template-columns:1fr}}
-</style>
+<!-- ======================= MORTGAGE INTELLIGENCE ======================= -->
 <section class="panel" id="panel-mortgage" role="tabpanel" aria-labelledby="t-mortgage" hidden>
 <div class="ph rise"><div><h1>Who borrows, and how much can they?</h1><p>A logistic-regression score for how likely this kind of purchase is to be mortgage-financed, and the Central Bank loan cap for the buyer.</p></div></div>
 <div class="ctx rise" data-ctx></div>
 <div class="mgrid">
 <section class="card rise">
-<p class="eyebrow">Mortgage likelihood score</p>
-<div class="score-top"><p class="big num sk" id="score">Band 0</p><span class="of">of 10</span></div>
-<div class="cells" id="cells"></div>
-<p class="rate" id="scoretxt"></p>
-<div class="dec"><p class="eyebrow">Share of 2026 buyers who used a mortgage, by score band</p>
-<div class="bars" id="bars"></div><div class="bx" id="bx"></div></div>
+<p class="lab">Mortgage likelihood score</p>
+<div class="score-top"><p class="fig sk" id="score">Band 0</p><span class="of">of 10</span></div>
+<div class="meter"><div class="cells" id="cells" aria-hidden="true"></div><div class="meter-l"><span>Least likely</span><span>Most likely</span></div></div>
+<p class="desc" id="scoretxt"></p>
+<div class="divider"></div>
+<h2 class="h3">Share of 2026 buyers who used a mortgage, by score band</h2>
+<div class="bars" id="bars"></div>
+<div class="bx" id="bx"></div>
 </section>
 <section class="card lend rise">
-<p class="eyebrow">Lending</p>
-<div class="row2 fg" style="margin-top:12px">
-<div><span class="lbl">Buyer</span><div class="seg" id="buyer"><span class="knob"></span><button type="button" data-v="expat" aria-pressed="true">Expat</button><button type="button" data-v="national" aria-pressed="false">UAE national</button></div></div>
-<div><span class="lbl">Home</span><div class="seg" id="home"><span class="knob"></span><button type="button" data-v="first" aria-pressed="true">First home</button><button type="button" data-v="second" aria-pressed="false">Second or more</button></div></div>
+<h2 class="h3">Lending</h2>
+<div class="row2">
+<div class="fld"><span class="lb">Buyer</span><div class="seg" id="buyer"><span class="knob"></span><button type="button" data-v="expat" aria-pressed="true">Expat</button><button type="button" data-v="national" aria-pressed="false">UAE national</button></div></div>
+<div class="fld"><span class="lb">Home</span><div class="seg" id="home"><span class="knob"></span><button type="button" data-v="first" aria-pressed="true">First home</button><button type="button" data-v="second" aria-pressed="false">Second or more</button></div></div>
 </div>
-<div class="bigrow">
-<div><span class="eyebrow">Central Bank LTV cap</span><b id="cap" class="num sk">–</b></div>
-<div><span class="eyebrow">Max loan</span><b id="maxloan" class="num sk">–</b></div>
+<div class="ivory lendres">
+<div><p class="lab">Central Bank LTV cap</p><p class="fig sk" id="cap">–</p></div>
+<div><p class="lab">Maximum loan</p><p class="fig sk" id="maxloan">–</p></div>
 </div>
-<p class="hint" id="basis" style="margin-top:10px"></p>
+<p class="note" id="basis"></p>
 <table class="rules" aria-label="Central Bank loan-to-value caps">
-<thead><tr><th>Buyer</th><th>First home ≤ AED 5m</th><th>First home &gt; AED 5m</th><th>Second or more</th></tr></thead>
+<thead><tr><th>Buyer</th><th>First home<br>≤ AED 5m</th><th>First home<br>&gt; AED 5m</th><th>Second home<br>or more</th></tr></thead>
 <tbody>
-<tr><td>Expat</td><td data-c="expat-first-s">80%</td><td data-c="expat-first-b">70%</td><td data-c="expat-second">60%</td></tr>
-<tr><td>UAE national</td><td data-c="national-first-s">85%</td><td data-c="national-first-b">75%</td><td data-c="national-second">65%</td></tr>
+<tr><td>Expat</td><td data-c="expat-first-s"><span>80%</span></td><td data-c="expat-first-b"><span>70%</span></td><td data-c="expat-second"><span>60%</span></td></tr>
+<tr><td>UAE national</td><td data-c="national-first-s"><span>85%</span></td><td data-c="national-first-b"><span>75%</span></td><td data-c="national-second"><span>65%</span></td></tr>
 </tbody></table>
-<p class="offn" id="offn">Off-plan purchases: 50% for every buyer.</p>
+<p class="offn" id="offn"><span>Off-plan purchases, any buyer</span><b>50%</b></p>
 </section>
 </div>
 </section>
 
-<style>
-/* Stress tab */
-.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:stretch}
-.sl-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:8px}
-.sl-top .big{font-size:56px;margin:0;color:var(--ink)}
-.range{position:relative;margin:22px 0 8px;height:34px}
-.range input{position:absolute;inset:0;width:100%;height:34px;margin:0;opacity:0;cursor:pointer;z-index:3}
-.rt{position:absolute;left:0;right:0;top:13px;height:8px;border-radius:999px;background:var(--line2)}
-.rf{position:absolute;left:0;top:13px;height:8px;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--sel));transition:width .15s linear}
-.rk{position:absolute;top:5px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--card);border:2px solid var(--sel);box-shadow:0 2px 6px rgba(14,26,43,.25);transition:left .15s linear,transform .2s var(--ease)}
-.range:hover .rk{transform:scale(1.1)}
-.range input:focus-visible~.rk{outline:2px solid var(--amber);outline-offset:3px}
-.capm{position:absolute;top:0;width:2px;height:34px;background:var(--acc);margin-left:-1px;z-index:2}
-.capm span{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--acc);white-space:nowrap}
-.rs{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)}
-.warn{margin-top:12px;font-size:13.5px;font-weight:600;color:var(--bad);min-height:20px}
-.kv{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
-.kv div{background:var(--card);padding:16px 18px}
-.kv b{display:block;font-family:var(--fh);font-size:24px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
-.kv .sl{display:block;font-size:12.5px;font-weight:500;color:var(--mut)}
-@media(max-width:560px){.kv b{font-size:20px}.kv div{padding:14px}}
-.be{display:flex;flex-direction:column;justify-content:space-between}
-.be .big{color:#F5F2EA}
-.risk{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
-.risk i{width:8px;height:8px;border-radius:50%}
-.ruler{position:relative;height:66px;margin-top:22px}
-.ruler .t{position:absolute;left:0;right:0;top:14px;height:10px;border-radius:999px;background:linear-gradient(90deg,#3D8B67,#E3A548 50%,#D8664F)}
-.ruler .m{position:absolute;top:4px;width:3px;height:30px;margin-left:-1.5px;border-radius:2px;background:#F5F2EA;box-shadow:0 0 0 3px rgba(14,26,43,.6);transition:left .5s var(--ease)}
-.ruler .sc{position:absolute;top:34px;transform:translateX(-50%);font-size:11.5px;color:#9FB0C4;text-align:center;white-space:nowrap}
-.ruler .sc::before{content:"";display:block;width:1px;height:6px;background:#5E6E84;margin:0 auto 4px}
-.scen{margin-top:24px}
-.chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;height:250px;position:relative;margin-top:18px;padding:0 4px;border-bottom:1px solid var(--line)}
-.chart .col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
-.chart .b{width:min(110px,70%);border-radius:10px 10px 3px 3px;background:color-mix(in srgb,var(--blue) 78%,var(--card));transition:height .35s var(--ease),background .4s}
-.chart .col.neg .b{background:color-mix(in srgb,var(--bad) 70%,var(--card))}
-.chart .col.today .b{background:var(--navy)}
-.chart .col.today.neg .b{background:var(--bad)}
-@media (prefers-color-scheme:dark){.chart .col.today .b{background:#5B7BA3}}
-.chart .lbl2{position:absolute;font-size:12px;font-weight:600;white-space:nowrap;transform:translateY(-6px)}
-.loanline{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--acc);transition:bottom .35s var(--ease);z-index:2}
-.chart .lbl2{transition:bottom .35s var(--ease)}
-.leg2{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:13px;color:var(--mut)}
-.leg2 i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:7px}
-.leg2 .ln{width:16px;height:0;border-top:2px dashed var(--acc);border-radius:0;vertical-align:3px}
-.leg2 b{color:var(--ink);font-family:var(--fh);font-weight:600}
-.cx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:10px;text-align:center;font-size:13px;font-weight:600}
-.tbl{width:100%;border-collapse:collapse;margin-top:22px;font-size:14px}
-.tbl th,.tbl td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right}
-.tbl th{font-size:11.5px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.tbl td:first-child,.tbl th:first-child{text-align:left}
-.tbl td{font-family:var(--fh);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tbl td.neg{color:var(--bad);font-weight:700}
-@media(max-width:980px){.sgrid{grid-template-columns:1fr}.chart{height:200px;gap:10px}.cx{gap:10px}}
-@media(max-width:560px){.tbl{font-size:12.5px}.tbl th,.tbl td{padding:10px 4px}}
-</style>
+<!-- ======================= DOWNTURN STRESS TEST ======================= -->
 <section class="panel" id="panel-stress" role="tabpanel" aria-labelledby="t-stress" hidden>
 <div class="ph rise"><div><h1>What happens to the loan if prices fall?</h1><p>Set the loan-to-value, then see how far prices can fall before the loan is larger than the home, against three shocks taken from Dubai’s own history.</p></div></div>
 <div class="ctx rise" data-ctx></div>
 <div class="sgrid">
 <section class="card rise">
-<p class="eyebrow">Loan-to-value on the price</p>
-<div class="sl-top"><p class="big num sk" id="ltvv">0%</p><span class="mut sm" id="capnote"></span></div>
+<p class="lab">Loan-to-value on the price</p>
+<div class="sl-top"><p class="fig sk" id="ltvv">0%</p><span class="lab" id="capnote"></span></div>
 <div class="range"><input id="ltv" type="range" min="0" max="85" step="1" value="80" aria-label="Loan-to-value on the price"><div class="rt"></div><div class="rf" id="rf"></div><div class="capm" id="capm"><span id="capml">Cap</span></div><div class="rk" id="rk"></div></div>
 <div class="rs"><span>0%</span><span>85%</span></div>
 <p class="warn" id="ltvwarn"></p>
-<div class="kv"><div><span class="sl">Loan</span><b id="loan" class="num sk">–</b></div><div><span class="sl">Loan as % of our market value</span><b id="eltv" class="num sk">–</b></div></div>
+<div class="pair"><div><p class="lab">Loan</p><p class="fig sk" id="loan">–</p></div><div><p class="lab">Loan as % of our market value</p><p class="fig sk" id="eltv">–</p></div></div>
 </section>
-<section class="hero be rise">
-<div><p class="eyebrow">Break-even price decline</p><p class="big num sk" id="fstar">0%</p><p class="pps" id="falltxt"></p><span class="risk" id="risk"><i></i><span></span></span></div>
-<div class="ruler" aria-hidden="true"><div class="t"></div><div class="m" id="fallm"></div>
-<span class="sc" style="left:20%">−10%</span><span class="sc" style="left:50%">−25%</span><span class="sc" style="left:80%">−40%</span><span class="sc" style="left:0;transform:none">0%</span><span class="sc" style="left:auto;right:0;transform:none">−50%</span></div>
+<section class="ivory be rise">
+<p class="lab">Break-even price decline</p>
+<p class="fig sk" id="fstar">0%</p>
+<p class="desc" id="falltxt"></p>
+<span class="risk" id="risk"><i></i><span></span></span>
+<div class="gauge" aria-hidden="true"><div class="t"></div><div class="m" id="fallm"></div>
+<span class="sc e0" style="left:0">0%</span><span class="sc" style="left:20%">−10%</span><span class="sc" style="left:50%">−25%</span><span class="sc" style="left:80%">−40%</span><span class="sc e1" style="left:100%">−50%</span></div>
 </section>
 </div>
 <section class="card scen rise">
-<div class="area-h"><div><p class="eyebrow">Scenarios</p><h3 style="font-size:22px;font-weight:600;margin-top:6px">Home value after each shock, against the loan</h3>
-<div class="leg2"><span><i style="background:color-mix(in srgb,var(--blue) 78%,var(--card))"></i>Home value</span><span><i style="background:color-mix(in srgb,var(--bad) 70%,var(--card))"></i>Worth less than the loan</span><span><i class="ln"></i>Loan <b id="loanleg"></b></span></div></div><span class="tag" id="segtag">Segment</span></div>
+<div class="scen-h"><div><p class="lab">Scenarios</p><h2>Home value after each shock, against the loan</h2>
+<div class="leg2"><span><i style="background:var(--blue-d)"></i>Covered by the loan</span><span><i style="background:var(--blue-l)"></i>Owner’s equity</span><span><i class="sfk"></i>Shortfall</span><span><i class="lnk"></i>Loan <b id="loanleg"></b></span></div></div><span class="pill" id="segtag">Segment</span></div>
 <div class="chart" id="chart"></div>
 <div class="cx" id="cx"></div>
 <table class="tbl"><thead><tr><th>Prices fall</th><th>Home value</th><th>Equity left</th><th>Segment loans underwater</th></tr></thead><tbody id="stressb"></tbody></table>
-<p class="hint" style="margin-top:12px">Shocks: −10% a bad year (2018–19) · −25% like 2009’s worst year · −40% a 2008–10 repeat. Segment figures are from the stress test on matched DLD mortgages, with loans held at full size.</p>
+<p class="note" style="margin-top:16px">Shocks: −10% a bad year (2018–19) · −25% like 2009’s worst year · −40% a 2008–10 repeat. Segment figures are from the stress test on matched DLD mortgages, with loans held at full size.</p>
 </section>
 </section>
 
-<style>
-/* Methodology tab */
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.kpi{padding:22px}
-.kpi b{display:block;font-family:var(--fh);font-size:40px;font-weight:600;letter-spacing:-.03em;margin-top:8px;line-height:1}
-.kpi span{display:block;font-size:13px;color:var(--mut);margin-top:8px}
-.mg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
-.mg h3{font-size:20px;font-weight:600;margin:6px 0 10px}
-.mg p{color:var(--ink2);font-size:14.5px}
-.mg p+p{margin-top:10px}
-.tl{display:flex;height:52px;border-radius:12px;overflow:hidden;margin-top:14px;font-size:13px;font-weight:600}
-.tl div{display:flex;flex-direction:column;justify-content:center;padding:0 14px}
-.tl .tr{flex:5;background:var(--navy);color:#F5F2EA}.tl .te{flex:1.1;background:var(--amber);color:#0E1A2B}
-.tl small{font-weight:400;opacity:.8}
-.mt{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px}
-.mt th,.mt td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
-.mt th{font-size:11.5px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.mt td:first-child,.mt th:first-child{text-align:left}
-.mt td{font-variant-numeric:tabular-nums}
-.rv{display:grid;gap:14px;margin-top:16px}
-.rv .rw{display:grid;grid-template-columns:130px minmax(0,1fr) 92px;align-items:center;gap:12px;font-size:13.5px}
-.rv .rw b{font-weight:600}.rv .rw span{text-align:right;font-family:var(--fh);font-variant-numeric:tabular-nums;color:var(--ink2)}
-.rv .tk{position:relative;height:12px;border-radius:999px;background:var(--line2)}
-.rv .bd{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--amber) 55%,transparent),var(--amber),color-mix(in srgb,var(--amber) 55%,transparent))}
-.rv .one{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px}
-.rvx{display:grid;grid-template-columns:130px minmax(0,1fr) 92px;gap:12px;margin-top:8px;font-size:11.5px;color:var(--mut)}
-.rvx span:nth-child(1){grid-column:2;grid-row:1;justify-self:start}.rvx span:nth-child(2){grid-column:2;grid-row:1;justify-self:center;padding-right:0}.rvx span:nth-child(3){grid-column:2;grid-row:1;justify-self:end}
-@media(max-width:560px){.rv .rw,.rvx{grid-template-columns:96px minmax(0,1fr) 80px;gap:8px}}
-.odds{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin-top:6px}
-.odds div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
-.odds b{font-family:var(--fh);font-weight:600;font-variant-numeric:tabular-nums}
-@media(max-width:560px){.odds{grid-template-columns:1fr}}
-.lim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-.lim div{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.lim b{display:block;font-size:14px;margin-bottom:4px}
-.lim span{font-size:13.5px;color:var(--ink2)}
-.full{grid-column:1/-1}
-@media(max-width:980px){.kpis{grid-template-columns:1fr 1fr}.mg{grid-template-columns:1fr}.lim{grid-template-columns:1fr}}
-</style>
+<!-- ======================= MODEL & METHODOLOGY ======================= -->
 <section class="panel" id="panel-methodology" role="tabpanel" aria-labelledby="t-methodology" hidden>
 <div class="ph rise"><div><h1>How the engine works, and how good it is</h1><p>Every number on this site comes from the project notebooks, trained on 2021–2025 Dubai Land Department sales and tested on 2026 sales the models never saw.</p></div></div>
-<div class="kpis">
-<div class="card kpi rise"><p class="eyebrow">Within ±10% of price</p><b id="k1" class="sk">–</b><span id="k1s"></span></div>
-<div class="card kpi rise"><p class="eyebrow">Median error</p><b id="k2" class="sk">–</b><span>absolute, on 2026 sales</span></div>
-<div class="card kpi rise"><p class="eyebrow">Inside the 80% range</p><b id="k3" class="sk">–</b><span>of 2026 sales</span></div>
-<div class="card kpi rise"><p class="eyebrow">Test sales</p><b id="k4" class="sk">–</b><span id="k4s"></span></div>
+<section class="ivory summary rise">
+<p class="lab">Out-of-sample results on <span id="k4">–</span> sales in <span id="k4y">2026</span></p>
+<div class="kgrid">
+<div><p class="lab">Valued within ±10%</p><p class="fig sk" id="k1">–</p><p class="s" id="k1s"></p></div>
+<div><p class="lab">Median error</p><p class="fig sk" id="k2">–</p><p class="s">absolute, on test sales</p></div>
+<div><p class="lab">Inside the 80% range</p><p class="fig sk" id="k3">–</p><p class="s">ranges are built to hold 80%</p></div>
+<div><p class="lab">Mortgage model ROC-AUC</p><p class="fig sk" id="k5">–</p><p class="s">logistic regression</p></div>
+<div><p class="lab">Training sales</p><p class="fig sk" id="k6">–</p><p class="s" id="k6s"></p></div>
 </div>
-<div class="mg">
-<section class="card rise"><p class="eyebrow">Validation</p><h3>Train on the past, test on the future</h3>
-<p>Models learn from one period and are scored on the next, so every accuracy figure is out of sample. Price per sq m is never an input, and each building’s price level is built only from other sales.</p>
+</section>
+
+<div class="report">
+<section class="rsec rise">
+<div class="rsec-h"><p class="n">01</p><h2>Validation</h2><p>Models learn from one period and are scored on the next, so every accuracy figure is out of sample.</p></div>
+<div class="rsec-b">
 <div class="tl"><div class="tr"><span id="trl">Train</span><small id="trn"></small></div><div class="te"><span id="tel">Test</span><small id="ten"></small></div></div>
-<p style="margin-top:14px">Each month the valuation is re-anchored by the model’s median error on the previous month’s registered sales, which are public by then. No future information is used.</p>
-<table class="mt" id="typeT"><thead><tr><th>2026 test sales</th><th>Median error</th><th>Within ±10%</th></tr></thead><tbody></tbody></table>
+<h3 style="margin-top:36px">Accuracy by property type</h3>
+<div id="typeV"></div>
+<details class="more"><summary>How the valuation stays current<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<div class="more-b"><p>Each month the valuation is re-anchored by the model’s median error on the previous month’s registered sales, which are public by then. No future information is used.</p><p>Price per sq m is never an input, and each building’s price level is built only from other sales.</p></div></details>
+</div>
 </section>
-<section class="card rise"><p class="eyebrow">Valuation model</p><h3>Multiple regression on log price</h3>
-<p>ln(Price) is modelled from size, bedrooms, villa, off-plan, parking, metro, month, the comparable-sales price level of the building (else the area) and an effect for each of <span id="nArea">the</span> areas with enough sales.</p>
-<table class="mt" id="coefT"><thead><tr><th>Term</th><th>Coefficient</th><th>Reads as</th></tr></thead><tbody></tbody></table>
+
+<section class="rsec rise">
+<div class="rsec-h"><p class="n">02</p><h2>Valuation model</h2><p>Multiple regression on log price: size, bedrooms, villa, off-plan, parking, metro, month, the comparable-sales price level of the building (else the area) and an effect for each of <span id="nArea">the</span> areas with enough sales.</p></div>
+<div class="rsec-b">
+<h3>Elasticities</h3>
+<div class="elas" id="coefE"></div>
+<h3 style="margin-top:36px">Effect of each feature on price</h3>
+<div id="coefV"></div>
+<details class="more"><summary>Reading the coefficients<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<div class="more-b"><p>Because the model is fitted on log price, a coefficient b on a yes/no feature means prices are e<sup>b</sup> − 1 higher with it, all else equal. Size and the building price level are in logs too, so their coefficients are elasticities: the % change in price for a 1% change in the input.</p><p>Effects are conditional on the building price level, which already carries most of what location is worth, so features like metro and off-plan can look small or negative here.</p></div></details>
+</div>
 </section>
-<section class="card rise"><p class="eyebrow">Prediction range</p><h3>An 80% range built from real errors</h3>
-<p>The whole method is replayed a year earlier, and the 10th and 90th percentiles of those errors become the range. It is tighter when the building has sales history.</p>
+
+<section class="rsec rise">
+<div class="rsec-h"><p class="n">03</p><h2>Prediction range</h2><p>An 80% range built from real errors. The whole method is replayed a year earlier, and the 10th and 90th percentiles of those errors become the range.</p></div>
+<div class="rsec-b">
+<h3>Range around the estimate, by comparables found</h3>
 <div class="rv" id="rangeV"></div>
-<div class="rvx"><span>×0.7</span><span>×1.0 = estimate</span><span>×1.6</span></div>
-<p class="hint" style="margin-top:12px">This app uses the building row when the building has 2021–25 sales in the chosen area, and the area row otherwise.</p>
+<div class="rvx" id="rvx"></div>
+<p class="note" style="margin-top:18px">The range is tighter when the building has sales history. This app uses the building row when the building has 2021–25 sales in the chosen area, and the area row otherwise.</p>
+</div>
 </section>
-<section class="card rise"><p class="eyebrow">Mortgage model</p><h3>Logistic regression, read by score band</h3>
-<p>The score ranks buyers by how likely their purchase is to be mortgage-financed. Because the model is trained with balanced classes, its raw output is a ranking, so the app reports the share of 2026 buyers in the same score band who actually used a mortgage.</p>
-<p class="eyebrow" style="margin-top:16px">Odds multiplier for a 1 SD increase</p><div class="odds" id="mmT"></div>
+
+<section class="rsec rise">
+<div class="rsec-h"><p class="n">04</p><h2>Mortgage model</h2><p>Logistic regression, read by score band. The score ranks buyers by how likely their purchase is to be mortgage-financed.</p></div>
+<div class="rsec-b">
+<h3>Classifier comparison on 2026 sales</h3>
+<table class="mtab" id="aucT"><thead><tr><th>Model</th><th>ROC-AUC</th><th>Precision</th><th>Recall</th><th>Lift, top 10%</th></tr></thead><tbody></tbody></table>
+<p class="note" id="cashNote" style="margin-top:12px"></p>
+<h3 style="margin-top:36px">Odds multiplier for a 1 SD increase</h3>
+<div id="mmV"></div>
+<details class="more"><summary>Why the score is shown as a band<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<div class="more-b"><p>Because the model is trained with balanced classes, its raw output is a ranking, so the app reports the share of 2026 buyers in the same score band who actually used a mortgage.</p><p>Inputs are standardised, so each odds multiplier compares buyers one standard deviation apart on that feature.</p></div></details>
+</div>
 </section>
-<section class="card rise full"><p class="eyebrow">Downturn stress test</p><h3>Matched mortgages, marked to market and shocked</h3>
-<p>Each matched sale and mortgage pair is marked to today’s value with a segment price index, then shocked by −10%, −25% and −40%. A loan is underwater when it is larger than the home is worth. Loans are held at their original size, so this is a worst case.</p>
-<table class="mt" id="syT"><thead><tr><th>Bought in</th><th>Loans</th><th>Median gain since purchase</th><th>Underwater at −10%</th><th>at −25%</th><th>at −40%</th></tr></thead><tbody></tbody></table>
+
+<section class="rsec rise">
+<div class="rsec-h"><p class="n">05</p><h2>Downturn stress test</h2><p>Matched mortgages, marked to market and shocked by −10%, −25% and −40%.</p></div>
+<div class="rsec-b">
+<h3>Share of loans underwater, by purchase year</h3>
+<table class="mtab" id="syT"><thead><tr><th>Bought in</th><th>Loans</th><th>Median gain</th><th>at −10%</th><th>at −25%</th><th>at −40%</th></tr></thead><tbody></tbody></table>
+<details class="more"><summary>How the stress test works<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+<div class="more-b"><p>Each matched sale and mortgage pair is marked to today’s value with a segment price index, then shocked by −10%, −25% and −40%. A loan is underwater when it is larger than the home is worth.</p><p>Loans are held at their original size, so this is a worst case. Median gain is the home’s value today against its purchase price.</p></div></details>
+</div>
 </section>
-<section class="card rise full"><p class="eyebrow">Limits and assumptions</p><h3>What the data cannot tell us</h3>
+
+<section class="rsec rise">
+<div class="rsec-h"><p class="n">06</p><h2>Limits and assumptions</h2><p>What the data cannot tell us.</p></div>
+<div class="rsec-b">
 <div class="lim">
 <div><b>No floor, view or condition</b><span>DLD records none of them, which caps how exact any valuation from this data can be.</span></div>
 <div><b>Villas are harder</b><span id="villaLim">DLD rarely records a building for a villa, so only the area’s price level is available and the range is wider.</span></div>
 <div><b>Mortgage label is a lower bound</b><span>About a third of purchase mortgages find no same-day sale to match, so the financed share is undercounted.</span></div>
 <div><b>An estimate, not a valuation</b><span>Built from public records for analysis and teaching. It is not a formal valuation or financial advice.</span></div>
 </div>
+</div>
 </section>
 </div>
 </section>
 </main>
 
-<style>
-.foot{border-top:1px solid var(--line)}
-.foot .in2{max-width:1320px;margin:0 auto;padding:26px 28px 36px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
-.foot a{color:var(--acc);font-weight:600;text-decoration:none}
-.foot a:hover{text-decoration:underline}
-</style>
-<footer class="foot"><div class="in2">
+<footer class="foot-b"><div class="in2">
 <p>Amaan · Alex · Sai Kumar — MBA Business Analytics, BITS Pilani Dubai Campus<br>Programming for Analytics and Predictive Analytics · Instructor: Dr Barsha Saha</p>
 <p style="text-align:right">Data: Dubai Land Department open data, transactions to <span id="foot-date">30 Nov 2026</span><br><a href="https://github.com/amaanthekhan/mpba_programming_for_analytics">Code and notebooks on GitHub</a></p>
 </div></footer>
@@ -499,13 +649,22 @@ const aed = v => 'AED ' + Math.round(v).toLocaleString('en-US');
 const aedS = v => v >= 1e6 ? 'AED ' + (v / 1e6).toFixed(2) + 'm' : 'AED ' + Math.round(v / 1e3).toLocaleString('en-US') + 'k';
 const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
 const SQFT = 0.09290304;
+const aedH = v => '<span class="ccy">AED</span> ' + Math.round(v).toLocaleString('en-US');   // same text as aed(), with a smaller currency label
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PRESETS = [
   {label: 'Off-plan 1-bed, Wadi Al Safa 5', month: 'Feb 2026', area: 'Wadi Al Safa 5', bld: 'BLISS TOWER', villa: 0, size: 74.02, rooms: '1', off: 1, park: 1, metro: 0, price: 1107080, note: 'BLISS TOWER, sold 11 Feb 2026 for AED 1,107,080.'},
   {label: 'Ready 2-bed, Dubai Marina', month: 'Nov 2026', area: 'Marsa Dubai', bld: 'Torch Tower', villa: 0, size: 116.91, rooms: '2', off: 0, park: 1, metro: 1, price: 1800000, note: 'Torch Tower, sold 20 Nov 2026 for AED 1,800,000.'},
   {label: 'Ready 3-bed villa, Wadi Al Safa 7', month: 'Mar 2026', area: 'Wadi Al Safa 7', bld: '', villa: 1, size: 186.3, rooms: '3', off: 0, park: 0, metro: 0, price: 2950000, note: 'Villa, sold 17 Mar 2026 for AED 2,950,000.'}
 ];
+// Mortgage-model evaluation on the 2026 test sales, from the G513 notebook (output/q5_classifiers.csv). Not stored in model.json.
+const MORTGAGE_EVAL = [
+  {model: 'Logistic regression', auc: 0.939083, precision: 0.462841, recall: 0.957586, lift: 4.918262},
+  {model: 'Decision tree', auc: 0.939226, precision: 0.483592, recall: 0.952592, lift: 4.721306},
+  {model: 'Naive Bayes (baseline)', auc: 0.936142, precision: 0.504889, recall: 0.777168, lift: 4.744519}
+];
+const CASH_ACCURACY = 0.881074;
 let M, areaById = new Map(), bldByKey = new Map(), activePreset = 0, scaleCtx = null;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 // Segmented controls: numeric (type, status) and text (buyer, home) values
 function segBtns(id) { return [...document.querySelectorAll('#' + id + ' button')]; }
@@ -513,7 +672,7 @@ function segVal(id) { return +document.querySelector('#' + id + ' [aria-pressed=
 function segStr(id) { return document.querySelector('#' + id + ' [aria-pressed=true]').dataset.v; }
 function setSeg(id, v) { segBtns(id).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); moveKnob(id); }
 function moveKnob(id) {
-  const el = $(id), k = el.querySelector('.knob'), bs = segBtns(id), i = bs.findIndex(b => b.getAttribute('aria-pressed') === 'true');
+  const e = $(id), k = e.querySelector('.knob'), bs = segBtns(id), i = bs.findIndex(b => b.getAttribute('aria-pressed') === 'true');
   if (!k || i < 0) return;
   k.style.width = bs[i].offsetWidth + 'px'; k.style.transform = 'translateX(' + (bs[i].offsetLeft - 3) + 'px)';
 }
@@ -579,48 +738,57 @@ function compute() {
   return {f, r, a, seg, basisPrice, ms, buyer, home, cap, ltv, loan, eltv, fstar, maxL, se, scen, verdict};
 }
 
-// Animated numbers
-function tween(el, to, fmt) {
-  const from = el._v == null ? to : el._v; el._v = to;
-  if (REDUCED || from === to || !isFinite(from)) { el.textContent = fmt(to); return; }
-  const t0 = performance.now(), dur = 520;
-  cancelAnimationFrame(el._raf);
-  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) el._raf = requestAnimationFrame(step); };
-  el._raf = requestAnimationFrame(step);
+// Animated numbers (about 300 ms; instant under reduced motion)
+function tween(e, to, fmt, html) {
+  const put = s => { if (html) e.innerHTML = s; else e.textContent = s; };
+  const from = e._v == null ? to : e._v; e._v = to;
+  cancelAnimationFrame(e._raf);
+  if (REDUCED || from === to || !isFinite(from)) { put(fmt(to)); return; }
+  const t0 = performance.now(), dur = 320;
+  const step = now => { const k = Math.min(1, (now - t0) / dur), q = 1 - Math.pow(1 - k, 3); put(fmt(from + (to - from) * q)); if (k < 1) e._raf = requestAnimationFrame(step); };
+  e._raf = requestAnimationFrame(step);
 }
 const txt = (id, s) => { $(id).textContent = s; };
+// Low-to-high risk colour: green, amber, coral
+function riskCol(t, a) {
+  const A = [95, 174, 136], B = [223, 168, 79], C = [224, 122, 98]; t = Math.max(0, Math.min(1, t));
+  const [p, q, u] = t < 0.5 ? [A, B, t * 2] : [B, C, (t - 0.5) * 2];
+  const rgb = p.map((v, i) => Math.round(v + (q[i] - v) * u)).join(',');
+  return a == null ? 'rgb(' + rgb + ')' : 'rgba(' + rgb + ',' + a + ')';
+}
 
 function render() {
   if (!M) return;
   const c = compute(), f = c.f;
+  txt('advsum', (f.parking ? 'Parking' : 'No parking') + ' · ' + (f.metro ? 'Metro listed' : 'No metro'));
   if (c.invalid) { cancelAnimationFrame($('est')._raf); txt('est', '–'); $('est')._v = null; txt('pps', 'Enter a size of at least 15 sq m.'); renderCtx(null); return; }
   const {r, a, seg} = c;
   // Valuation
   txt('vlabel', 'Estimated market value, ' + f.mlabel + ' market level');
-  tween($('est'), r.est, aed);
+  tween($('est'), r.est, aedH, true);
   txt('pps', aed(r.est / f.size) + ' per sq m · ' + aed(r.est / f.size * SQFT) + ' per sq ft');
   txt('src', r.source);
   const bnote = r.b ? 'Using ' + r.b.n.toLocaleString('en-US') + ' sales in ' + r.b.name + ' (2021–25).' :
     (f.bld ? 'No 2021–25 sales history for that building in this area, so the area level is used and the range is wider.' : 'No building given: the area level is used.');
   txt('bldnote', bnote); txt('srcs', bnote);
   const v = $('verdict'); v.innerHTML = '';
-  if (c.verdict) { const s = document.createElement('span'); s.className = 'vd ' + c.verdict.cls; s.innerHTML = '<i></i>'; s.appendChild(document.createTextNode(c.verdict.text)); v.appendChild(s); }
+  if (c.verdict) { const s = el('span', 'vd ' + c.verdict.cls); s.appendChild(el('i')); s.appendChild(document.createTextNode(c.verdict.text)); v.appendChild(s); }
   const lo = Math.min(r.lo, f.price || r.lo) * 0.92, hi = Math.max(r.hi, f.price || r.hi) * 1.06, pos = x => ((x - lo) / (hi - lo) * 100) + '%';
   $('rng').style.left = pos(r.lo); $('rng').style.width = ((r.hi - r.lo) / (hi - lo) * 100) + '%';
-  const place = (el, x) => { const q = (x - lo) / (hi - lo); el.style.left = (q * 100) + '%'; el.classList.toggle('L', q < 0.08); el.classList.toggle('R', q > 0.92); };
+  const place = (e, x) => { const q = (x - lo) / (hi - lo); e.style.left = (q * 100) + '%'; e.classList.toggle('L', q < 0.08); e.classList.toggle('R', q > 0.92); };
   place($('mkE'), r.est); $('mkA').style.opacity = f.price > 0 ? 1 : 0; if (f.price > 0) place($('mkA'), f.price);
   place($('lo'), r.lo); place($('hi'), r.hi);
   txt('lo', aedS(r.lo)); txt('hi', aedS(r.hi)); txt('mkEv', aedS(r.est)); txt('mkAv', f.price > 0 ? aedS(f.price) : '');
   $('scale').setAttribute('aria-label', '80% market range ' + aed(r.lo) + ' to ' + aed(r.hi) + ', estimate ' + aed(r.est) + (f.price > 0 ? ', asking ' + aed(f.price) : ''));
-  scaleCtx = {lo, hi, r}; txt('mid', '80% range: ' + pct(M.meta.coverage) + ' of 2026 sales fell inside ranges like this');
+  scaleCtx = {lo, hi, r};
+  txt('mid', '80% range: ' + pct(M.meta.coverage) + ' of 2026 sales fell inside ranges like this');
   txt('rngtxt', aedS(r.lo) + ' – ' + aedS(r.hi).replace('AED ', ''));
   txt('rngs', '−' + pct(1 - r.lo / r.est) + ' to +' + pct(r.hi / r.est - 1) + ' around the estimate');
   if (c.verdict) {
-    const d = f.price - r.est;
-    tween($('gapv'), d, x => (x >= 0 ? '+' : '−') + aed(Math.abs(x)));
-    $('gapv').className = 'v num ' + (c.verdict.cls === 'above' ? 'up' : c.verdict.cls === 'below' ? 'down' : '');
+    tween($('gapv'), f.price - r.est, x => (x >= 0 ? '+' : '−') + aed(Math.abs(x)));
+    $('gapv').className = 'fig v ' + (c.verdict.cls === 'above' ? 'up' : c.verdict.cls === 'below' ? 'down' : '');
     txt('gaps', 'Asking ' + aed(f.price) + ' is ' + (c.verdict.gap >= 0 ? '+' : '−') + Math.abs(c.verdict.gap * 100).toFixed(0) + '% vs the estimate: ' + c.verdict.text.split(' · ')[0].toLowerCase() + '.');
-  } else { $('gapv')._v = null; txt('gapv', '–'); $('gapv').className = 'v num'; txt('gaps', 'Add an asking price to compare it with the estimate.'); }
+  } else { cancelAnimationFrame($('gapv')._raf); $('gapv')._v = null; txt('gapv', '–'); $('gapv').className = 'fig v'; txt('gaps', 'Add an asking price to compare it with the estimate.'); }
   // Area
   txt('seg', seg); txt('aname', a ? a.name : '');
   txt('appsm', a && a.ppsqm_last ? aed(a.ppsqm_last) : 'n/a');
@@ -633,10 +801,10 @@ function render() {
   // Mortgage
   const ms = c.ms;
   txt('score', 'Band ' + (ms.decile + 1));
-  [...$('cells').children].forEach((el, i) => { el.className = i < ms.decile ? 'f' : i === ms.decile ? 'cur' : ''; });
-  [...$('bars').children].forEach((el, i) => el.classList.toggle('cur', i === ms.decile));
+  [...$('cells').children].forEach((e, i) => { e.className = i < ms.decile ? 'f' : i === ms.decile ? 'cur' : ''; });
+  [...$('bars').children].forEach((e, i) => { if (!e.classList.contains('avg')) e.classList.toggle('cur', i === ms.decile); });
   txt('scoretxt', 'Band 10 = most likely. Among 2026 buyers in this band, ' + pct(ms.rate, ms.rate < 0.1 ? 1 : 0) + ' used a mortgage (average ' + pct(M.mortgage_model.base_rate, 1) + ').' + (f.off_plan ? ' Off-plan buyers mostly pay through developer payment plans.' : ''));
-  tween($('cap'), c.cap, x => pct(x)); tween($('maxloan'), c.maxL, aed);
+  tween($('cap'), c.cap, x => pct(x)); tween($('maxloan'), c.maxL, aedH, true);
   txt('basis', f.price > 0 ? 'Cap × the lower of the asking price (' + aed(f.price) + ') and our market value (' + aed(r.est) + ').' : 'Cap × our market value (' + aed(r.est) + '), as no asking price is given.');
   document.querySelectorAll('.rules td[data-c]').forEach(td => td.classList.remove('on'));
   $('offn').classList.toggle('on', !!f.off_plan);
@@ -644,30 +812,40 @@ function render() {
   // Stress
   tween($('ltvv'), c.ltv, x => pct(x));
   txt('capnote', 'Cap for this buyer: ' + pct(c.cap));
-  $('rf').style.width = (c.ltv / 0.85 * 100) + '%'; $('rk').style.left = (c.ltv / 0.85 * 100) + '%';
+  const lp = c.ltv / 0.85 * 100;
+  $('rf').style.clipPath = 'inset(0 ' + (100 - lp) + '% 0 0 round 999px)'; $('rk').style.left = lp + '%';
   $('capm').style.left = (c.cap / 0.85 * 100) + '%'; txt('capml', 'Cap ' + pct(c.cap));
   txt('ltvwarn', c.ltv > c.cap + 1e-9 ? 'Above the ' + pct(c.cap) + ' cap for this buyer.' :
     c.loan > c.maxL + 1 ? 'Lending on the price, not the value: a bank using our value would cap the loan at ' + aed(c.maxL) + '.' : '');
-  tween($('loan'), c.loan, aed); tween($('eltv'), c.eltv, x => pct(x));
-  if (c.fstar <= 0) { $('fstar')._v = null; txt('fstar', 'Underwater'); } else tween($('fstar'), c.fstar, x => pct(x));
+  tween($('loan'), c.loan, aedH, true); tween($('eltv'), c.eltv, x => pct(x));
+  if (c.fstar <= 0) { cancelAnimationFrame($('fstar')._raf); $('fstar')._v = null; txt('fstar', 'Underwater'); } else tween($('fstar'), c.fstar, x => pct(x));
   txt('falltxt', c.fstar <= 0 ? 'The loan is already larger than our market value.' : 'Underwater if prices fall more than ' + pct(c.fstar) + ' from today.');
   $('fallm').style.left = Math.max(0, Math.min(100, c.fstar / 0.5 * 100)) + '%';
   const nNeg = c.scen.filter(s => s.eq < 0).length, rk = $('risk');
-  const [rc, rt] = c.fstar <= 0 ? ['#F08A74', 'Loan already above market value'] : nNeg === 0 ? ['#7CC4A0', 'Survives all three shocks'] :
-    nNeg === 1 ? ['#E3A548', 'Underwater only in a 2008–10 repeat (−40%)'] : nNeg === 2 ? ['#F08A74', 'Underwater from a −25% fall'] : ['#F08A74', 'Underwater from a −10% fall'];
-  rk.querySelector('i').style.background = rc; rk.querySelector('span').textContent = rt;
+  const [rc, rt] = c.fstar <= 0 ? ['#AE4330', 'Loan already above market value'] : nNeg === 0 ? ['#2C7352', 'Survives all three shocks'] :
+    nNeg === 1 ? ['#8C5A12', 'Underwater only in a 2008–10 repeat (−40%)'] : nNeg === 2 ? ['#AE4330', 'Underwater from a −25% fall'] : ['#AE4330', 'Underwater from a −10% fall'];
+  rk.querySelector('i').style.background = rc === '#8C5A12' ? '#DFA84F' : rc; rk.querySelector('span').textContent = rt;
+  rk.style.background = (rc === '#8C5A12' ? '#DFA84F' : rc) + '24'; rk.style.color = rc;
   txt('segtag', seg);
-  const vmax = Math.max(r.est, c.loan) * 1.08;
-  const cols = [{value: r.est, eq: r.est - c.loan, today: true}].concat(c.scen.map(s => ({value: s.value, eq: s.eq})));
+  // Scenario chart: each bar is the home's value, split into the part covered by the loan and the owner's equity
+  const vmax = Math.max(r.est, c.loan) * 1.12, H = x => (x / vmax * 100) + '%';
+  const cols = [{value: r.est, eq: r.est - c.loan}].concat(c.scen.map(s => ({value: s.value, eq: s.eq})));
   [...$('chart').querySelectorAll('.col')].forEach((col, i) => {
-    const o = cols[i]; col.className = 'col' + (o.today ? ' today' : '') + (o.eq < 0 ? ' neg' : '');
-    col.firstChild.textContent = aedS(o.value); col.firstChild.style.bottom = (o.value / vmax * 100) + '%'; col.lastChild.style.height = (o.value / vmax * 100) + '%';
+    const o = cols[i], [sf, ln, eq, lb] = col.children;
+    col.classList.toggle('noeq', o.eq <= 0); col.classList.toggle('neg', o.eq < 0);
+    ln.style.height = H(Math.min(o.value, c.loan)); eq.style.bottom = H(Math.min(o.value, c.loan)); eq.style.height = H(Math.max(0, o.eq));
+    sf.style.bottom = H(o.value); sf.style.height = H(Math.max(0, -o.eq));
+    lb.textContent = aedS(o.value); lb.style.bottom = 'calc(' + H(Math.max(o.value, c.loan)) + ' + 8px)';
   });
-  $('loanline').style.bottom = (c.loan / vmax * 100) + '%'; txt('loanleg', aedS(c.loan));
+  $('loanline').style.bottom = H(c.loan); txt('loanleg', aedS(c.loan));
   const tb = $('stressb'); tb.innerHTML = '';
   c.scen.forEach(s => {
-    const tr = document.createElement('tr');
-    [['−' + pct(s.s), ''], [aedS(s.value), ''], [(s.eq < 0 ? '−' : '') + aedS(Math.abs(s.eq)), s.eq < 0 ? 'neg' : ''], [pct(s.seg), '']].forEach(([t, cl]) => { const td = document.createElement('td'); td.textContent = t; if (cl) td.className = cl; tr.appendChild(td); });
+    const tr = el('tr');
+    tr.appendChild(el('td', '', '−' + pct(s.s)));
+    tr.appendChild(el('td', '', aedS(s.value)));
+    tr.appendChild(el('td', s.eq < 0 ? 'neg' : '', (s.eq < 0 ? '−' : '') + aedS(Math.abs(s.eq))));
+    const td = el('td'), mb = el('span', 'mb'), bi = el('i'); bi.style.width = (s.seg * 100) + '%'; bi.style.background = riskCol(s.seg); mb.appendChild(bi);
+    td.append(mb, document.createTextNode(pct(s.seg))); tr.appendChild(td);
     tb.appendChild(tr);
   });
   renderCtx(c);
@@ -675,24 +853,24 @@ function render() {
 
 // Property summary strip on the mortgage and stress tabs
 function renderCtx(c) {
-  document.querySelectorAll('[data-ctx]').forEach(el => {
-    el.innerHTML = '';
-    const add = (cls, t) => { const s = document.createElement('span'); s.className = cls; s.textContent = t; el.appendChild(s); return s; };
-    if (!c) { add('mut', 'Enter a property on the valuation tab.'); }
+  document.querySelectorAll('[data-ctx]').forEach(box => {
+    box.innerHTML = '';
+    const add = (cls, t) => box.appendChild(el('span', cls, t));
+    if (!c) add('mut', 'Enter a property on the valuation tab.');
     else {
       const f = c.f, name = c.r.b ? c.r.b.name : (f.bld ? $('bld').value.trim() : 'No building'), a = c.a;
       add('what', name + ' · ' + (a ? a.name : ''));
       add('sep', ''); add('mut', Math.round(f.size) + ' sq m · ' + (f.villa ? 'Villa' : 'Apartment') + ' · ' + (f.off_plan ? 'Off-plan' : 'Ready'));
-      add('sep', ''); add('mut', 'Market value'); add('val', aed(c.r.est));
-      if (f.price > 0) { add('sep', ''); add('mut', 'Asking'); add('val', aed(f.price)); }
+      add('sep', ''); add('mut', 'Market value'); add('cv', aed(c.r.est));
+      if (f.price > 0) { add('sep', ''); add('mut', 'Asking'); add('cv', aed(f.price)); }
     }
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Edit property'; b.addEventListener('click', () => go('valuation', true)); el.appendChild(b);
+    const b = el('button', 'btn', 'Edit property'); b.type = 'button'; b.addEventListener('click', () => go('valuation', true)); box.appendChild(b);
   });
 }
 
 function fillBuildings() {
   const id = +$('area').value, dl = $('bldlist'); dl.innerHTML = '';
-  M.buildings.filter(b => b.area === id).sort((a, b) => b.n - a.n).forEach(b => { const o = document.createElement('option'); o.value = b.name; dl.appendChild(o); });
+  M.buildings.filter(b => b.area === id).sort((a, b) => b.n - a.n).forEach(b => { const o = el('option'); o.value = b.name; dl.appendChild(o); });
   const a = areaById.get(id); if (a) $('metro').checked = a.metro;
 }
 function loadPreset(p, i) {
@@ -725,76 +903,94 @@ function go(name, focus) {
   });
   moveInd();
   if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
-  if (focus) { window.scrollTo({top: 0, behavior: REDUCED ? 'auto' : 'smooth'}); }
+  if (focus) window.scrollTo({top: 0, behavior: REDUCED ? 'auto' : 'smooth'});
   if (name === 'valuation') ['type', 'status'].forEach(moveKnob); else if (name === 'mortgage') ['buyer', 'home'].forEach(moveKnob);
 }
 
 function buildStatic() {
+  const mm = M.mortgage_model, me = M.meta;
+  // Score meter and band chart (decile rates from model.json), with the average as a reference line
+  const maxR = Math.max(...mm.decile_rate);
+  for (let i = 0; i < 10; i++) $('cells').appendChild(el('i'));
+  mm.decile_rate.forEach((v, i) => {
+    const d = el('div'), b = el('b'), s = el('span', '', pct(v, v < 0.1 ? 1 : 0)), h = Math.max(1.5, v / maxR * 100);
+    b.style.height = h + '%'; s.style.bottom = 'calc(' + h + '% + 6px)';
+    d.append(b, s); $('bars').appendChild(d); $('bx').appendChild(el('div', '', String(i + 1)));
+  });
+  const av = el('div', 'avg'); av.appendChild(el('span', '', 'Average ' + pct(mm.base_rate, 1))); av.style.bottom = (mm.base_rate / maxR * 100) + '%'; $('bars').appendChild(av);
   // Scenario chart skeleton: Today and the three shocks
   ['Today', '−10%', '−25%', '−40%'].forEach(lab => {
-    const col = document.createElement('div'), lb = document.createElement('span'), b = document.createElement('div');
-    col.className = 'col'; lb.className = 'lbl2'; b.className = 'b'; col.append(lb, b); $('chart').appendChild(col);
-    const d = document.createElement('div'); d.textContent = lab; $('cx').appendChild(d);
+    const col = el('div', 'col'); col.append(el('div', 'sf'), el('div', 'ln'), el('div', 'eq'), el('span', 'lbl2'));
+    $('chart').appendChild(col); $('cx').appendChild(el('div', '', lab));
   });
-  const ll = document.createElement('div'); ll.className = 'loanline'; ll.id = 'loanline'; $('chart').appendChild(ll);
-  // Score cells and band chart (decile rates from model.json)
-  const mm = M.mortgage_model, maxR = Math.max(...mm.decile_rate);
-  $('cells').innerHTML = '<i></i>'.repeat(10);
-  mm.decile_rate.forEach((v, i) => {
-    const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
-    b.style.height = Math.max(2, v / maxR * 100) + '%'; s.textContent = pct(v, v < 0.1 ? 1 : 0); s.style.bottom = 'calc(' + Math.max(2, v / maxR * 100) + '% + 4px)';
-    d.append(b, s); $('bars').appendChild(d);
-    const x = document.createElement('div'); x.textContent = i + 1; $('bx').appendChild(x);
-  });
-  // Methodology
-  const me = M.meta;
-  txt('k1', pct(me.within10)); txt('k1s', 'apartments ' + pct(me.by_type.Apartment.within10) + ' · villas ' + pct(me.by_type.Villa.within10));
-  txt('k2', pct(me.median_ape, 1)); txt('k3', pct(me.coverage)); txt('k4', me.n_test.toLocaleString('en-US')); txt('k4s', 'sales in ' + me.test_year + ', never seen in training');
+  const ll = el('div', 'loanline'); ll.id = 'loanline'; $('chart').appendChild(ll);
+
+  // Methodology: headline results
+  txt('k1', pct(me.within10)); txt('k1s', 'Apartments ' + pct(me.by_type.Apartment.within10) + ' · villas ' + pct(me.by_type.Villa.within10));
+  txt('k2', pct(me.median_ape, 1)); txt('k3', pct(me.coverage)); txt('k4', me.n_test.toLocaleString('en-US')); txt('k4y', me.test_year);
+  txt('k5', MORTGAGE_EVAL[0].auc.toFixed(2)); txt('k6', me.n_train.toLocaleString('en-US')); txt('k6s', 'sales, ' + me.train);
   txt('trl', 'Train · ' + me.train); txt('trn', me.n_train.toLocaleString('en-US') + ' sales'); txt('tel', 'Test · ' + me.test_year); txt('ten', me.n_test.toLocaleString('en-US') + ' sales');
+  // Accuracy by type: share within ±10% as bars, median error alongside
+  const tv = $('typeV'), hd = el('div', 'hb hd'); hd.append(el('span', '', 'Type'), el('span', '', 'Valued within ±10%'), el('span', 'v', ''), el('span', 'v', 'Median error')); tv.appendChild(hd);
+  [['Apartments', me.by_type.Apartment], ['Villas', me.by_type.Villa], ['All', me]].forEach(([n, o], i) => {
+    const row = el('div', 'hb' + (i === 2 ? ' all' : '')), tr = el('span', 'tr2'), bi = el('i'); bi.style.width = (o.within10 * 100) + '%'; tr.appendChild(bi);
+    row.append(el('span', 'k', n), tr, el('span', 'v', pct(o.within10)), el('span', 'v', pct(o.median_ape, 1))); tv.appendChild(row);
+  });
+  // Valuation model
   const nA = Object.keys(M.mlr.coef).filter(k => k.startsWith('area_')).length; txt('nArea', String(nA));
-  const cf = M.mlr.coef, rows = [
-    ['Building price level', cf.loc_level, 'elasticity'], ['Size (log)', cf.log_size, 'elasticity'], ['Villa', cf.is_villa, 'pct'], ['Bedrooms (each)', cf.rooms_f, 'pct'],
-    ['Parking', cf.has_parking, 'pct'], ['Month', cf.t, 'pctm'], ['Off-plan', cf.off_plan, 'pct'], ['Metro listed', cf.has_metro, 'pct']];
-  const ct = $('coefT').tBodies[0];
-  rows.forEach(([n, b, k]) => { const tr = document.createElement('tr');
-    [n, b.toFixed(k === 'pctm' ? 4 : 3).replace('-', '−'), k === 'elasticity' ? 'elasticity' : (Math.expm1(b) >= 0 ? '+' : '−') + Math.abs(Math.expm1(b) * 100).toFixed(1) + '%' + (k === 'pctm' ? ' a month' : '')].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
-    ct.appendChild(tr); });
+  const cf = M.mlr.coef, ce = $('coefE');
+  [['Building price level', cf.loc_level, '+1% building price level'], ['Size', cf.log_size, '+1% size']].forEach(([n, b, w]) => {
+    const d = el('div'); d.append(el('p', 'lab', n), el('p', 'fig', b.toFixed(3)), el('p', 'note', w + ' → about +' + b.toFixed(2) + '% price')); ce.appendChild(d);
+  });
+  const cv = $('coefV'), eff = [['Villa', cf.is_villa, ''], ['Bedrooms (each)', cf.rooms_f, ''], ['Parking', cf.has_parking, ''], ['Month', cf.t, ' a month'], ['Off-plan', cf.off_plan, ''], ['Metro listed', cf.has_metro, '']];
+  const SC = 0.08, z = 50, hd2 = el('div', 'dv hd'); hd2.append(el('span', '', 'Feature'), el('span', '', ''), el('span', 'v', 'Effect on price'), el('span', 'c', 'Coef.')); cv.appendChild(hd2);
+  eff.forEach(([n, b, suf]) => {
+    const e = Math.expm1(b), row = el('div', 'dv'), ax = el('span', 'ax'), bi = el('i', e >= 0 ? 'p' : 'n'), w = Math.min(50, Math.abs(e) / SC * 50);
+    ax.style.setProperty('--z', z + '%'); bi.style.left = (e >= 0 ? z : z - w) + '%'; bi.style.width = Math.max(w, 0.6) + '%'; ax.appendChild(bi);
+    row.append(el('span', 'k', n), ax, el('span', 'v', (e >= 0 ? '+' : '−') + Math.abs(e * 100).toFixed(1) + '%' + suf), el('span', 'c', b.toFixed(Math.abs(b) < 0.01 ? 4 : 3).replace('-', '−'))); cv.appendChild(row);
+  });
+  // Prediction ranges on a common axis around the estimate
   const rv = $('rangeV'), ax = m => ((m - 0.7) / 0.9 * 100) + '%';
   [['Same building', 'Same building'], ['Same project', 'Same project'], ['Same area only', 'Same area only'], ['All sales (fallback)', 'fallback']].forEach(([n, k]) => {
-    const q = M.range[k]; if (!q) return; const a = Math.exp(q[0]), z = Math.exp(q[1]);
-    const rw = document.createElement('div'); rw.className = 'rw';
-    const b = document.createElement('b'); b.textContent = n;
-    const tk = document.createElement('div'); tk.className = 'tk'; tk.title = '× ' + a.toFixed(2) + ' to × ' + z.toFixed(2);
-    const bd = document.createElement('div'); bd.className = 'bd'; bd.style.left = ax(a); bd.style.width = 'calc(' + ax(z) + ' - ' + ax(a) + ')';
-    const one = document.createElement('div'); one.className = 'one'; one.style.left = ax(1); tk.append(bd, one);
-    const sp = document.createElement('span'); sp.textContent = '−' + pct(1 - a) + ' / +' + pct(z - 1);
-    rw.append(b, tk, sp); rv.appendChild(rw); });
-  const tt = $('typeT').tBodies[0];
-  [['Apartments', me.by_type.Apartment], ['Villas', me.by_type.Villa], ['All', me]].forEach(([n, o], i) => { const tr = document.createElement('tr'); if (i === 2) tr.style.fontWeight = '700';
-    [n, pct(o.median_ape, 1), pct(o.within10)].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); tt.appendChild(tr); });
-  txt('villaLim', 'Only ' + pct(me.by_type.Villa.within10) + ' of villas are valued within ±10%, against ' + pct(me.by_type.Apartment.within10) + ' of apartments: DLD rarely records a building for a villa, so only the area level is available.');
+    const q = M.range[k]; if (!q) return; const a = Math.exp(q[0]), zz = Math.exp(q[1]);
+    const rw = el('div', 'rw'), tk = el('div', 'tk'), bd = el('div', 'bd'), one = el('div', 'one');
+    tk.title = '× ' + a.toFixed(2) + ' to × ' + zz.toFixed(2);
+    bd.style.left = ax(a); bd.style.width = 'calc(' + ax(zz) + ' - ' + ax(a) + ')'; one.style.left = ax(1); tk.append(bd, one);
+    rw.append(el('b', '', n), tk, el('span', '', '−' + pct(1 - a) + ' / +' + pct(zz - 1))); rv.appendChild(rw);
+  });
+  const axl = el('span', 'ax2'); $('rvx').append(el('span'), axl, el('span'));
+  [[0.7, '×0.7'], [1, 'Estimate'], [1.3, '×1.3'], [1.6, '×1.6']].forEach(([m, t]) => { const s = el('span', '', t); s.style.left = ax(m); axl.appendChild(s); });
+  // Mortgage model: classifier comparison (from the notebook) and odds multipliers (from model.json)
+  const at = $('aucT').tBodies[0];
+  MORTGAGE_EVAL.forEach(o => { const tr = el('tr'); [o.model, o.auc.toFixed(3), pct(o.precision), pct(o.recall), o.lift.toFixed(1) + '×'].forEach(t => tr.appendChild(el('td', '', t))); at.appendChild(tr); });
+  txt('cashNote', 'Calling every buyer “cash” would be right ' + pct(CASH_ACCURACY) + ' of the time, so ranking metrics (ROC-AUC and lift) are used rather than accuracy.');
   const NAMES = {y: 'Price (log)', log_size: 'Size (log)', rooms_f: 'Bedrooms', rooms_missing: 'Bedrooms unknown', is_villa: 'Villa', off_plan: 'Off-plan', has_metro: 'Metro listed', has_parking: 'Parking', t: 'Month', loc_level: 'Building price level'};
-  mm.features.map((k, i) => [NAMES[k] || k, Math.exp(mm.coef[i])]).sort((a, b) => Math.abs(Math.log(b[1])) - Math.abs(Math.log(a[1]))).forEach(([n, o]) => {
-    const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = n; b.textContent = '× ' + o.toFixed(2); d.append(a, b); $('mmT').appendChild(d); });
+  const mv = $('mmV'), LO = -3, HI = 1, zp = (0 - LO) / (HI - LO) * 100, hd3 = el('div', 'dv hd');
+  hd3.append(el('span', '', 'Feature'), el('span', '', 'Lowers odds  ·  raises odds'), el('span', 'v', 'Multiplier'), el('span', 'c', '')); mv.appendChild(hd3);
+  mm.features.map((k, i) => [NAMES[k] || k, mm.coef[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).forEach(([n, b]) => {
+    const row = el('div', 'dv'), axe = el('span', 'ax'), bi = el('i', b >= 0 ? 'p' : 'n'), w = Math.min(Math.abs(b), b >= 0 ? HI : -LO) / (HI - LO) * 100;
+    axe.style.setProperty('--z', zp + '%'); bi.style.left = (b >= 0 ? zp : zp - w) + '%'; bi.style.width = Math.max(w, 0.6) + '%'; axe.appendChild(bi);
+    row.append(el('span', 'k', n), axe, el('span', 'v', '× ' + Math.exp(b).toFixed(2)), el('span', 'c', '')); mv.appendChild(row);
+  });
+  // Stress test by purchase year, underwater shares shaded from low to high risk
   const sy = $('syT').tBodies[0];
-  Object.entries(M.stress_year).forEach(([y, o]) => { const tr = document.createElement('tr');
-    [y, o.loans.toLocaleString('en-US'), '× ' + o.gain.toFixed(2), pct(o.under_10, 1), pct(o.under_25), pct(o.under_40)].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); sy.appendChild(tr); });
-  const sa = M.stress_all, tr = document.createElement('tr'); tr.style.fontWeight = '700';
-  ['All', sa.loans.toLocaleString('en-US'), '', pct(sa.under_10, 1), pct(sa.under_25), pct(sa.under_40)].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }); sy.appendChild(tr);
+  const heat = v => { const td = el('td', 'hc'), s = el('span', '', pct(v, v < 0.1 ? 1 : 0)); if (v >= 0.01) { s.style.background = riskCol(v, 0.15); s.style.color = riskCol(v); s.style.fontWeight = '600'; } else s.style.color = 'var(--mut)'; td.appendChild(s); return td; };
+  Object.entries(M.stress_year).forEach(([y, o]) => { const tr = el('tr'); tr.append(el('td', '', y), el('td', '', o.loans.toLocaleString('en-US')), el('td', '', '× ' + o.gain.toFixed(2)), heat(o.under_10), heat(o.under_25), heat(o.under_40)); sy.appendChild(tr); });
+  const sa = M.stress_all, tr = el('tr', 'all'); tr.append(el('td', '', 'All'), el('td', '', sa.loans.toLocaleString('en-US')), el('td', '', ''), heat(sa.under_10), heat(sa.under_25), heat(sa.under_40)); sy.appendChild(tr);
+  txt('villaLim', 'Only ' + pct(me.by_type.Villa.within10) + ' of villas are valued within ±10%, against ' + pct(me.by_type.Apartment.within10) + ' of apartments: DLD rarely records a building for a villa, so only the area level is available.');
 }
 
 function init() {
   M.areas.forEach(a => areaById.set(a.id, a)); M.buildings.forEach(b => bldByKey.set(b.key, b));
-  M.months.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m.label + (i === M.months.length - 1 ? ' (today)' : ''); $('month').appendChild(o); });
+  M.months.forEach((m, i) => { const o = el('option', '', m.label + (i === M.months.length - 1 ? ' (today)' : '')); o.value = i; $('month').appendChild(o); });
   const sel = $('area');
-  M.areas.forEach(a => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.name; sel.appendChild(o); });
+  M.areas.forEach(a => { const o = el('option', '', a.name); o.value = a.id; sel.appendChild(o); });
   const dt = new Date(M.meta.data_to + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
   txt('stamp1', 'DLD transactions to ' + dt); txt('foot-date', dt);
   txt('stamp2', 'Trained on ' + M.meta.n_train.toLocaleString('en-US') + ' sales, tested on ' + M.meta.n_test.toLocaleString('en-US') + ' in ' + M.meta.test_year);
   PRESETS.forEach((p, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'preset'; b.setAttribute('aria-pressed', 'false');
-    const t = document.createElement('b'); t.textContent = p.label; const s = document.createElement('span'); s.textContent = p.month;
-    b.append(t, s); b.addEventListener('click', () => loadPreset(p, i)); $('presets').appendChild(b);
+    const b = el('button', 'preset'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.append(el('i', 'ic'), el('b', '', p.label), el('span', '', p.month)); b.addEventListener('click', () => loadPreset(p, i)); $('presets').appendChild(b);
   });
   buildStatic();
   sel.addEventListener('change', () => { clearPreset(); $('bld').value = ''; fillBuildings(); render(); });
